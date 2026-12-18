@@ -16,6 +16,12 @@
  * the original and are deleted with it. Each language version of a kohde
  * points to the row of its own language (in_language()).
  *
+ * Alt texts: an alt text written on the site wins. What DataHub last gave
+ * is kept in `_vfd_alt`, and the alt text of an image is written only when
+ * it is empty or still that value. An image of a kohde without an alt text
+ * is described to readers by the kohde (fallback_alt()); that text is
+ * never stored.
+ *
  * @package CircleOneDatahub
  */
 
@@ -27,6 +33,17 @@ final class Vfd_Images {
 
 	public const META_SOURCE_URL = '_vfd_source_url';
 	public const META_COPYRIGHT  = 'vfd_copyright';
+	/** The alt text DataHub last gave for the image, on the original. */
+	public const META_ALT = '_vfd_alt';
+
+	private const ALT_KEY = '_wp_attachment_image_alt';
+
+	/** The plugin itself is reading the stored alt text: no fallback. */
+	private static bool $reading_alt = false;
+
+	public static function register(): void {
+		add_filter( 'get_post_metadata', array( self::class, 'fallback_alt' ), 10, 4 );
+	}
 
 	/**
 	 * Bring the images of a product's language versions in line with DataHub.
@@ -260,15 +277,18 @@ final class Vfd_Images {
 		}
 
 		$versions = self::versions( $attachment_id );
-		$old_alt  = (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
-		if ( $old_alt !== $alt ) {
-			update_post_meta( $attachment_id, '_wp_attachment_image_alt', $alt );
-			foreach ( $versions as $id ) {
-				// A version whose alt text was translated keeps it; a copy follows DataHub.
-				if ( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) === $old_alt ) {
-					update_post_meta( $id, '_wp_attachment_image_alt', $alt );
-				}
+		// An alt text written on the site wins: DataHub's is written only over an empty one or over what DataHub gave last.
+		// Before META_ALT existed nothing says what DataHub gave, so an alt text that differs from DataHub's is taken as local.
+		$known = metadata_exists( 'post', $attachment_id, self::META_ALT );
+		$last  = $known ? (string) get_post_meta( $attachment_id, self::META_ALT, true ) : $alt;
+		foreach ( array_merge( array( $attachment_id ), $versions ) as $id ) {
+			$current = self::stored_alt( $id );
+			if ( $current !== $alt && ( trim( $current ) === '' || $current === $last ) ) {
+				update_post_meta( $id, self::ALT_KEY, $alt );
 			}
+		}
+		if ( ! $known || $last !== $alt ) {
+			update_post_meta( $attachment_id, self::META_ALT, $alt );
 		}
 		$old_copyright = (string) get_post_meta( $attachment_id, self::META_COPYRIGHT, true );
 		foreach ( array_merge( array( $attachment_id ), $versions ) as $id ) {
@@ -287,6 +307,78 @@ final class Vfd_Images {
 			}
 		}
 		return $attachment_id;
+	}
+
+	/* ------------------------------------------------------------ alt-tekstit */
+
+	/** The alt text stored for an image, without the fallback readers get. */
+	public static function stored_alt( int $attachment_id ): string {
+		$before            = self::$reading_alt;
+		self::$reading_alt = true;
+		try {
+			return (string) get_post_meta( $attachment_id, self::ALT_KEY, true );
+		} finally {
+			self::$reading_alt = $before;
+		}
+	}
+
+	/**
+	 * Readers get an alt text for an image of a kohde that has none: the name
+	 * of the kohde for its featured image and "Perhemökki, kuva 2/13" for a
+	 * gallery image, in the language of the language version. WordPress,
+	 * GenerateBlocks and ACF all read the alt text from this meta, so the
+	 * answer is given here. Nothing is stored, and wp-admin, the REST API,
+	 * cron and WP-CLI see the alt text as it is: empty.
+	 */
+	public static function fallback_alt( mixed $value, mixed $object_id = 0, mixed $meta_key = '', mixed $single = false ): mixed {
+		if ( $value !== null || $meta_key !== self::ALT_KEY || self::$reading_alt || ! self::for_readers() ) {
+			return $value;
+		}
+		$attachment_id = (int) $object_id;
+		if ( trim( self::stored_alt( $attachment_id ) ) !== '' ) {
+			return $value;
+		}
+		$text = self::fallback_text( $attachment_id );
+		return $text === '' ? $value : array( $text );
+	}
+
+	private static function for_readers(): bool {
+		return ! is_admin() && ! wp_doing_cron() && ! wp_is_serving_rest_request() && ! ( defined( 'WP_CLI' ) && WP_CLI );
+	}
+
+	private static function fallback_text( int $attachment_id ): string {
+		$kohde = self::kohde_showing( $attachment_id );
+		$name  = $kohde ? trim( wp_strip_all_tags( (string) get_post( $kohde )->post_title ) ) : '';
+		if ( $name === '' ) {
+			return '';
+		}
+		$thumb = (int) get_post_thumbnail_id( $kohde );
+		if ( $thumb === $attachment_id ) {
+			return $name;
+		}
+		$gallery = array_values( array_filter( array_map( 'intval', (array) ( get_post_meta( $kohde, Vfd_Fields::GALLERY, true ) ?: array() ) ) ) );
+		$index   = array_search( $attachment_id, $gallery, true );
+		if ( $index === false ) {
+			return '';
+		}
+		$word = match ( Vfd_Lang::of_post( $kohde ) ) {
+			'fi'    => 'kuva',
+			'uk'    => 'зображення',
+			default => 'image',
+		};
+		// The featured image is the first image of the kohde, the gallery follows it.
+		$first = $thumb ? 1 : 0;
+		return sprintf( '%s, %s %d/%d', $name, $word, $index + 1 + $first, count( $gallery ) + $first );
+	}
+
+	/** The kohde an image is shown for: the one being shown if the image is its own, otherwise the one it is attached to. */
+	private static function kohde_showing( int $attachment_id ): int {
+		foreach ( array( (int) get_the_ID(), (int) ( get_post( $attachment_id )->post_parent ?? 0 ) ) as $post_id ) {
+			if ( $post_id && get_post_type( $post_id ) === Vfd_Store::POST_TYPE && in_array( $attachment_id, self::used_by( $post_id ), true ) ) {
+				return $post_id;
+			}
+		}
+		return 0;
 	}
 
 	private static function load_media_functions(): void {

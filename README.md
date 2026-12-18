@@ -262,13 +262,23 @@ Muutossynkronointi ei koskaan merkitse kohteita poistuneiksi, koska DataHub ei k
 
 DataHubin kuvat ladataan mediakirjastoon (DataHubin 1920 px -koko). DataHubin pääkuva (`coverPhoto`) on artikkelikuva ja muut ovat galleriassa DataHubin järjestyksessä. Alt-teksti tallennetaan kuvan vaihtoehtoiseksi tekstiksi ja kuvaaja kuvatekstiksi sekä metakenttään `vfd_copyright`. Jo ladattu kuva tunnistetaan alkuperäisestä URL:stä eikä sitä ladata uudelleen. Kohteelta poistunut kuva poistetaan mediakirjastosta, jos mikään muu kohde ei käytä sitä. Kuvan latausvirhe kirjataan lokiin, eikä se keskeytä synkronointia; seuraava ajo yrittää uudelleen. Kaikilla kieliversioilla on samat kuvat.
 
+#### Alt-tekstit
+
+Sivustolla kirjoitettu alt-teksti voittaa DataHubin alt-tekstin.
+
+- Lisäosa tallentaa DataHubin viimeksi antaman alt-tekstin kuvan metakenttään `_vfd_alt`. Kuvan alt-tekstiksi se kirjoitetaan vain, kun nykyinen alt-teksti on tyhjä tai sama kuin DataHubin viimeksi antama. Toimittajan kirjoittama tai kääntämä alt-teksti säilyy siis synkronoinnissa. Tyhjennetty alt-teksti saa taas DataHubin tekstin.
+- Versiota 0.6.0 vanhemmalla lisäosalla synkronoidulla sivustolla metakenttää ei vielä ole. Silloin DataHubin arvosta poikkeava alt-teksti tulkitaan paikalliseksi, eikä sitä korvata.
+- Jos kohteen kuvalla ei ole alt-tekstiä, lukija saa varatekstin: pääkuvalle kohteen nimen ja gallerian kuvalle muodon ”Perhemökki, kuva 2/13” kieliversion kielellä (suomi, englanti, ukraina, muilla kielillä englanti). Pääkuva on kohteen ensimmäinen kuva ja galleria jatkaa siitä. Varatekstiä ei tallenneta: hallintapaneeli näyttää alt-tekstin edelleen tyhjänä, jotta puuttuvat tekstit löytyvät.
+
+Varateksti annetaan samasta metakentästä, josta WordPress, GenerateBlocks ja ACF lukevat alt-tekstin, joten se toimii teeman kuvissa ja lohkojen dynaamisissa tageissa ilman muutoksia pohjaan. Kuva saa varatekstin vain, kun se on näytettävän kohteen oma kuva tai liitetty kohteeseen.
+
 #### Kuvien kieliversiot
 
 Kun Polylangin mediatuki (mediatiedostojen kääntäminen) on päällä, kuvalla on yksi tiedosto ja yksi mediakirjaston rivi kutakin kieltä kohden. Näin alt-tekstin ja kuvatekstin voi kääntää. Lisäosa toimii silloin näin:
 
 - Jokainen kohteen kieliversio käyttää oman kielensä kuvariviä pääkuvana ja galleriassa.
 - DataHubista ladattu kuva saa kohteen kielen, ja lisäosa luo sille puuttuvat kieliversiot itse. Tiedostoa ei ladata eikä kopioida uudelleen. Uusi rivi saa alkuperäisen alt-tekstin ja kuvaajan.
-- DataHubissa muuttunut alt-teksti päivittyy alkuperäiseen ja niihin kieliversioihin, joissa oli vielä vanha teksti. Käännetty alt-teksti säilyy. Lisäosa ei konekäännä alt-tekstejä.
+- DataHubissa muuttunut alt-teksti päivittyy vain niihin kuvariveihin, joissa alt-teksti on tyhjä tai vielä DataHubin edellinen teksti. Paikallinen tai käännetty alt-teksti säilyy. Lisäosa ei konekäännä alt-tekstejä.
 - Kun kuva poistuu DataHubista tai lisäosa poistetaan, kuvan kaikki kieliversiot poistetaan. Jos jokin muu kohde käyttää kuvaa millä tahansa kielellä, kaikki rivit säilyvät.
 - Toimittajan lataamalle kuvalle lisäosa ei luo rivejä. Käsin lisätyn kohteen kieliversio käyttää kuvan omaa kieliversiota, jos sellainen on, ja muuten alkuperäistä kuvaa.
 
@@ -494,6 +504,7 @@ Vanhentuneita DataHub-kenttiä (`urlPrimary`, `webshopUrlPrimary`, `openingHours
 | `_vfd_mt_extra_info` | DataHub-kohteen lisätiedon konekäännös: lähdetiiviste, käännöksen tiiviste ja aika |
 | `_vfd_categorized` | Kategoriat on liitetty DataHub-tageista, synkronointi ei enää koske niihin |
 | `_vfd_source_url` (liite) | Kuvan alkuperäinen DataHub-URL |
+| `_vfd_alt` (liite) | DataHubin viimeksi antama alt-teksti |
 | `vfd_copyright` (liite) | Kuvaaja |
 
 ### Optiot

@@ -337,3 +337,155 @@ test(
 		assert_same( array( 'some_field', '_thumbnail_id' ), $keys );
 	}
 );
+
+/* ---------------------------------------------------------------- alt-tekstit: paikallinen voittaa */
+
+/** SUP with another alt text on its cover photo, changed in DataHub now. */
+function sup_with_alt( string $alt ): array {
+	$sup = fixture( SUP );
+	foreach ( $sup['productImages'] as &$image ) {
+		if ( $image['originalUrl'] === SUP_COVER ) {
+			$image['altText'] = $alt;
+		}
+	}
+	unset( $image );
+	$sup['updatedAt'] = gmdate( 'Y-m-d\TH:i:s+00:00', time() + 60 );
+	return $sup;
+}
+
+function alt_of( int $attachment_id ): string {
+	return Vfd_Images::stored_alt( $attachment_id );
+}
+
+test(
+	'alt: an alt text written on the site wins over DataHub',
+	function () {
+		$client = sync_setup( array( fixture( SUP ) ), array(), false );
+		run_sync();
+		$cover = Vfd_Images::find( SUP_COVER );
+		assert_same( 'SUP board in the lake Pyhäjärvi säkylä', alt_of( $cover ) );
+		assert_same( 'SUP board in the lake Pyhäjärvi säkylä', get_post_meta( $cover, Vfd_Images::META_ALT, true ), 'what DataHub said is kept beside the alt text' );
+
+		update_post_meta( $cover, '_wp_attachment_image_alt', 'SUP-lauta Pyhäjärvellä' ); // an editor
+		$client->products = array( sup_with_alt( 'A SUP board' ) );
+		run_sync();
+		assert_same( 'SUP-lauta Pyhäjärvellä', alt_of( $cover ), 'the local alt text stays' );
+		assert_same( 'A SUP board', get_post_meta( $cover, Vfd_Images::META_ALT, true ) );
+
+		update_post_meta( $cover, '_wp_attachment_image_alt', '' ); // the editor empties it
+		run_sync();
+		assert_same( 'A SUP board', alt_of( $cover ), 'an empty alt text gets the one from DataHub' );
+
+		$client->products = array( sup_with_alt( 'A SUP board on the lake' ) );
+		run_sync();
+		assert_same( 'A SUP board on the lake', alt_of( $cover ), 'and follows DataHub while it is the same as DataHub last gave' );
+	}
+);
+
+test(
+	'alt: on a site synced by an older version an alt text that differs from DataHub is local',
+	function () {
+		$client = sync_setup( array( fixture( SUP ) ), array(), false );
+		run_sync();
+		$cover = Vfd_Images::find( SUP_COVER );
+		$other = Vfd_Images::find( SUP_OTHER );
+		delete_post_meta( $cover, Vfd_Images::META_ALT ); // as before the DataHub alt text was stored
+		delete_post_meta( $other, Vfd_Images::META_ALT );
+		update_post_meta( $cover, '_wp_attachment_image_alt', 'Paikallinen teksti' );
+
+		run_sync();
+		assert_same( 'Paikallinen teksti', alt_of( $cover ), 'not replaced' );
+		assert_same( 'SUP board in the lake Pyhäjärvi säkylä', get_post_meta( $cover, Vfd_Images::META_ALT, true ), 'DataHub alt text stored from now on' );
+		assert_same( 'SUP-Boarding at the summertime', alt_of( $other ), 'an alt text that is the one from DataHub is left as it is' );
+
+		$client->products = array( sup_with_alt( 'A SUP board' ) );
+		run_sync();
+		assert_same( 'Paikallinen teksti', alt_of( $cover ), 'still local after DataHub changes' );
+	}
+);
+
+/* ---------------------------------------------------------------- alt-tekstit: varateksti */
+
+/** The alt text a theme or a block gets for an image: WordPress, GenerateBlocks and ACF all read this meta. */
+function shown_alt( int $attachment_id ): string {
+	return (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+}
+
+test(
+	'varateksti: an image without an alt text is described by the kohde, and nothing is stored',
+	function () {
+		sync_setup( array(), array(), false );
+		$cover = an_image( 'ranta.jpg' )['fi'];
+		$one   = an_image( 'laituri.jpg' )['fi'];
+		$two   = an_image( 'sauna.jpg' )['fi'];
+		$id    = manual_kohde( 'Uimaranta', 'fi', array( Vfd_Fields::GALLERY => array( $one, $two ) ) );
+		set_post_thumbnail( $id, $cover );
+		update_post_meta( $two, '_wp_attachment_image_alt', 'Rantasauna' );
+
+		$GLOBALS['wpt']['queried'] = $id;
+		assert_same( 'Uimaranta', shown_alt( $cover ), 'the featured image gets the name of the kohde' );
+		assert_same( 'Uimaranta, kuva 2/3', shown_alt( $one ), 'a gallery image its place among the images' );
+		assert_same( 'Rantasauna', shown_alt( $two ), 'an alt text that exists is used' );
+		assert_same( '', alt_of( $cover ), 'nothing stored' );
+		assert_same( false, metadata_exists( 'post', $one, '_wp_attachment_image_alt' ) );
+
+		delete_post_thumbnail( $id );
+		assert_same( 'Uimaranta, kuva 1/2', shown_alt( $one ), 'without a featured image the gallery starts at one' );
+	}
+);
+
+test(
+	'varateksti: the text is in the language of the language version',
+	function () {
+		sync_setup( array() );
+		$image = an_image( 'laituri.jpg' )['fi'];
+		$id    = manual_kohde( 'Uimaranta', 'fi', array( Vfd_Fields::GALLERY => array( $image ) ) );
+		run_sync();
+		$versions = Vfd_Store::versions( $id );
+		wp_update_post(
+			array(
+				'ID'         => $versions['en'],
+				'post_title' => 'Beach',
+			)
+		);
+		$GLOBALS['wpt']['queried'] = $versions['en'];
+		assert_same( 'Beach, image 1/1', shown_alt( $image ) );
+		$GLOBALS['wpt']['queried'] = $versions['uk'];
+		assert_same( 'Uimaranta, зображення 1/1', shown_alt( $image ) );
+	}
+);
+
+test(
+	'varateksti: only for the images of a kohde, and only for readers',
+	function () {
+		sync_setup( array( fixture( METSO ) ), array(), false );
+		run_sync();
+		$metso   = kohde( METSO );
+		$gallery = field( $metso, Vfd_Fields::GALLERY );
+		$empty   = array_values( array_filter( $gallery, static fn( $id ) => alt_of( $id ) === '' ) )[0];
+		$place   = array_search( $empty, $gallery, true ) + 2;
+		$text    = sprintf( 'Hirsihuvila Metso, kuva %d/%d', $place, count( $gallery ) + 1 );
+
+		$GLOBALS['wpt']['queried'] = $metso->ID;
+		assert_same( $text, shown_alt( $empty ) );
+
+		$page                      = wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Etusivu',
+			)
+		);
+		$GLOBALS['wpt']['queried'] = $page;
+		assert_same( $text, shown_alt( $empty ), 'on another page the image is described by the kohde it is attached to' );
+		assert_same( '', shown_alt( an_image( 'muu.jpg' )['fi'] ), 'an image of no kohde has no alt text' );
+
+		$GLOBALS['wpt']['queried']  = $metso->ID;
+		$GLOBALS['wpt']['is_admin'] = true;
+		assert_same( '', shown_alt( $empty ), 'wp-admin shows that the alt text is missing' );
+		$GLOBALS['wpt']['is_admin'] = false;
+
+		run_sync();
+		assert_same( '', alt_of( $empty ), 'the sync does not take the text for an alt text' );
+	}
+);

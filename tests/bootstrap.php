@@ -244,6 +244,9 @@ function is_admin() {
 function wp_is_serving_rest_request() {
 	return $GLOBALS['wpt']['is_rest'];
 }
+function wp_doing_cron() {
+	return false;
+}
 function wp_doing_ajax() {
 	return false;
 }
@@ -678,6 +681,11 @@ function get_permalink( $post = 0 ) {
 function get_post_meta( $id, $key = '', $single = false ) {
 	if ( $key === '' ) {
 		return $GLOBALS['wpt']['meta'][ (int) $id ] ?? array();
+	}
+	// As WordPress: a filter may answer instead of the database.
+	$check = apply_filters( 'get_post_metadata', null, (int) $id, $key, $single );
+	if ( $check !== null ) {
+		return $single && is_array( $check ) ? $check[0] : $check;
 	}
 	$v = $GLOBALS['wpt']['meta'][ (int) $id ][ $key ] ?? null;
 	return $v === null ? ( $single ? '' : array() ) : ( $single ? $v : array( $v ) );

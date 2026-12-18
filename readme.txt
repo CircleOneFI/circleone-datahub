@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,11 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.0 =
+* An alt text written on the site wins over DataHub. The plugin keeps the alt text DataHub last gave in the meta `_vfd_alt` and writes the alt text of an image only when it is empty or still that value. Until now every sync replaced the alt text of a DataHub image with the one from DataHub.
+* On a site synced by an older version the meta does not exist yet: an alt text that differs from the one in DataHub is taken as local and is not replaced.
+* An image of a kohde without an alt text gets one for readers: the name of the kohde for the featured image and "Perhemökki, kuva 2/13" for a gallery image, in the language of the language version. The text is not stored, and wp-admin still shows the alt text as empty.
 
 = 0.5.0 =
 * Works with Polylang's media translation, where an image has one media library row per language. Each language version of a kohde uses the image row of its own language as featured image and in the gallery, so a translated alt text is shown.

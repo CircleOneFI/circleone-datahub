@@ -108,6 +108,7 @@ function sync_setup( array $products, array $settings = array(), bool $polylang 
 	Vfd_Editor::register();
 	Vfd_Markdown::register();
 	Vfd_Lang::register();
+	Vfd_Images::register();
 	Vfd_Fields::register(); // as on acf/include_fields: field keys are known to ACF
 	Vfd_Settings::update(
 		array_merge(
