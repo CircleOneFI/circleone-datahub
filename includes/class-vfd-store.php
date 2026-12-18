@@ -494,7 +494,7 @@ final class Vfd_Store {
 			}
 			if ( Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual && Vfd_Lang::of_post( $post_id ) === Vfd_Lang::default_language() ) {
 				foreach ( self::versions( $post_id ) as $id ) {
-					if ( $id !== $post_id ) {
+					if ( $id !== $post_id && self::may_edit( $id ) ) {
 						self::copy_shared( $post_id, $id );
 					}
 				}
@@ -506,11 +506,25 @@ final class Vfd_Store {
 	}
 
 	/**
+	 * Whether the current save may write to a kohde. A logged-in user needs the
+	 * right to edit it; cron and WP-CLI runs have no user and act as the site.
+	 */
+	private static function may_edit( int $post_id ): bool {
+		return ! is_user_logged_in() || current_user_can( 'edit_post', $post_id );
+	}
+
+	/** Whether the current save may make a kohde public again. */
+	private static function may_publish( int $post_id ): bool {
+		return ! is_user_logged_in() || current_user_can( 'publish_post', $post_id );
+	}
+
+	/**
 	 * After an editor saved a version: share its paikalliset kentät with the
 	 * other versions and apply piilotus to all of them.
 	 */
 	public static function propagate_local( int $post_id ): void {
-		$versions      = self::versions( $post_id );
+		// The save reaches only the versions its user may edit; the saved one was checked by WordPress.
+		$versions      = array_filter( self::versions( $post_id ), static fn( $id ) => $id === $post_id || self::may_edit( $id ) );
 		self::$writing = true;
 		try {
 			foreach ( $versions as $id ) {
@@ -543,10 +557,14 @@ final class Vfd_Store {
 				$from = (string) get_post_meta( $id, self::META_HIDDEN_FROM, true );
 				delete_post_meta( $id, self::META_HIDDEN_FROM );
 				if ( $status === 'draft' && ! self::is_departed( $id ) ) {
+					$restored = $from === 'future' ? 'publish' : $from;
+					if ( $restored !== 'pending' && ! self::may_publish( $id ) ) {
+						$restored = 'pending'; // as WordPress does when a user without that right publishes
+					}
 					wp_update_post(
 						array(
 							'ID'          => $id,
-							'post_status' => $from === 'future' ? 'publish' : $from,
+							'post_status' => $restored,
 						)
 					);
 				}

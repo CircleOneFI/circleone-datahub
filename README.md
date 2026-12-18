@@ -208,6 +208,12 @@ Toimittaja lisää kohteen kohdassa **Matkailukohteet > Lisää kohde** samoilla
 
 Kun yritys lisää kohteen myöhemmin DataHubiin, liitä DataHubin tuote-id kohteen kenttään **DataHub-id**. Seuraava synkronointi tekee kohteesta DataHub-kohteen: DataHub-kentät ylikirjoitetaan, mutta kategoriat, lisätietoa ja piilotus säilyvät, eikä sivustolle synny kaksoiskappaletta. Kaksoiskappaleita ei tunnisteta automaattisesti nimen tai osoitteen perusteella.
 
+### Oikeudet ja kieliversiot
+
+Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät myös muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjällä on oikeus muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna.
+
+Piilotuksen poisto julkaisee kohteen uudelleen vain, jos käyttäjällä on julkaisuoikeus. Muuten kohde jää odottamaan tarkistusta. Synkronointi ja WP-CLI toimivat ilman käyttäjää eivätkä kuulu näiden rajoitusten piiriin.
+
 ### Poistuneet, piilotetut ja roskakorissa olevat kohteet
 
 | Tilanne | Mitä tapahtuu |

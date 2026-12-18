@@ -138,6 +138,29 @@ function travel_pages(): array {
 	return $pages;
 }
 
+/** Log a user of a WordPress role in for the rest of the test. Returns the user id. */
+function log_in( string $role ): int {
+	static $next            = 100;
+	$caps                   = array(
+		'contributor' => array( 'edit_posts' ),
+		'author'      => array( 'edit_posts', 'edit_published_posts', 'publish_posts' ),
+		'editor'      => array( 'edit_posts', 'edit_published_posts', 'publish_posts', 'edit_others_posts', 'edit_private_posts' ),
+	);
+	$GLOBALS['wpt']['user'] = array(
+		'id'   => ++$next,
+		'caps' => $caps[ $role ],
+	);
+	return $next;
+}
+
+/** Make a user the author of a post, as when they wrote it. */
+function written_by( int $post_id, int $user_id, ?string $status = null ): void {
+	$GLOBALS['wpt']['posts'][ $post_id ]->post_author = $user_id;
+	if ( $status !== null ) {
+		$GLOBALS['wpt']['posts'][ $post_id ]->post_status = $status;
+	}
+}
+
 /**
  * The editor saves a kohde in wp-admin with some fields changed, in WordPress's
  * order: core writes the post and fires save_post_{$post_type}, then save_post,

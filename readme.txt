@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.2.1 =
+* Security: saving one language version of a kohde changes the other versions (piilotus, kategoriat, shared fields) only when the user may edit them. Until now a user who could edit one version could hide or change a version of another user.
+* Security: lifting piilotus publishes a kohde again only for a user who may publish it. For others the kohde is left pending review.
 
 = 0.2.0 =
 * Renamed to CircleOne DataHub-matkailukohteet. The plugin folder and main file are now circleone-datahub, so a site that has 0.1.0 installs this version as a new plugin: deactivate the old plugin, install and activate this one, then remove the old folder with `wp plugin delete wp-visitfinland-datahub`. Do not use the Delete link in wp-admin for the old plugin: it runs the old uninstall routine, which deletes the DataHub kohteet. Settings, kohteet and schedules stay as they are.

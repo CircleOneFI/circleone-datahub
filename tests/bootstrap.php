@@ -32,6 +32,7 @@ function wp_reset_world(): void {
 		'is_admin'  => false,
 		'is_rest'   => false,
 		'queried'   => 0,            // queried object id
+		'user'      => null,         // logged-in user ['id' => int, 'caps' => string[]]; null as in cron and WP-CLI
 		'pll'       => array(
 			'active'      => true,
 			'languages'   => array( 'fi', 'en', 'uk' ),
@@ -124,6 +125,43 @@ function esc_url_raw( $url, $protocols = null ) {
 		return '';
 	}
 	return $url;
+}
+function is_user_logged_in() {
+	return $GLOBALS['wpt']['user'] !== null;
+}
+function get_current_user_id() {
+	return (int) ( $GLOBALS['wpt']['user']['id'] ?? 0 );
+}
+/**
+ * Like WordPress for posts of capability type "post": the meta capabilities
+ * edit_post and publish_post map to the primitive ones by author and status.
+ */
+function current_user_can( $capability, ...$args ) {
+	$user = $GLOBALS['wpt']['user'];
+	if ( $user === null ) {
+		return false;
+	}
+	$needed = array( $capability );
+	$post   = isset( $args[0] ) ? get_post( (int) $args[0] ) : null;
+	if ( $capability === 'publish_post' ) {
+		$needed = array( 'publish_posts' );
+	} elseif ( $capability === 'edit_post' ) {
+		if ( ! $post ) {
+			return false;
+		}
+		$published = in_array( $post->post_status, array( 'publish', 'future' ), true );
+		if ( $post->post_author === (int) $user['id'] ) {
+			$needed = array( $published ? 'edit_published_posts' : 'edit_posts' );
+		} else {
+			$needed = array( 'edit_others_posts' );
+			if ( $published ) {
+				$needed[] = 'edit_published_posts';
+			} elseif ( $post->post_status === 'private' ) {
+				$needed[] = 'edit_private_posts';
+			}
+		}
+	}
+	return ! array_diff( $needed, (array) $user['caps'] );
 }
 function sanitize_email( $email ) {
 	return trim( (string) $email );
@@ -457,6 +495,7 @@ final class WP_Post {
 	public string $post_name    = '';
 	public int $post_parent     = 0;
 	public int $menu_order      = 0;
+	public int $post_author     = 0;
 
 	public function __construct( array $fields = array() ) {
 		foreach ( $fields as $k => $v ) {
@@ -526,6 +565,7 @@ function wp_insert_post( $args, $wp_error = false ) {
 			'post_excerpt' => '',
 			'post_parent'  => 0,
 			'menu_order'   => 0,
+			'post_author'  => get_current_user_id(),
 		),
 		$args
 	);
@@ -540,6 +580,7 @@ function wp_insert_post( $args, $wp_error = false ) {
 			'post_excerpt' => (string) $args['post_excerpt'],
 			'post_parent'  => (int) $args['post_parent'],
 			'menu_order'   => (int) $args['menu_order'],
+			'post_author'  => (int) $args['post_author'],
 			'post_name'    => $name === '' ? '' : wp_unique_post_slug_test( $name, $id, (string) $args['post_type'] ),
 		)
 	);
