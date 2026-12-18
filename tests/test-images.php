@@ -480,6 +480,20 @@ test(
 		assert_same( $text, shown_alt( $empty ), 'on another page the image is described by the kohde it is attached to' );
 		assert_same( '', shown_alt( an_image( 'muu.jpg' )['fi'] ), 'an image of no kohde has no alt text' );
 
+		wp_update_post(
+			array(
+				'ID'          => $metso->ID,
+				'post_status' => 'draft',
+			)
+		);
+		assert_same( '', shown_alt( $empty ), 'the name of a kohde that is not published is not told on another page' );
+		wp_update_post(
+			array(
+				'ID'          => $metso->ID,
+				'post_status' => 'publish',
+			)
+		);
+
 		$GLOBALS['wpt']['queried']  = $metso->ID;
 		$GLOBALS['wpt']['is_admin'] = true;
 		assert_same( '', shown_alt( $empty ), 'wp-admin shows that the alt text is missing' );

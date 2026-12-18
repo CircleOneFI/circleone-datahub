@@ -371,10 +371,20 @@ final class Vfd_Images {
 		return sprintf( '%s, %s %d/%d', $name, $word, $index + 1 + $first, count( $gallery ) + $first );
 	}
 
-	/** The kohde an image is shown for: the one being shown if the image is its own, otherwise the one it is attached to. */
+	/**
+	 * The kohde an image is shown for: the one being shown if the image is
+	 * its own, otherwise the one it is attached to. The second is used only
+	 * when it is published: the image may be on a page anyone can read, and
+	 * the name of a draft, hidden or private kohde must not be told there.
+	 */
 	private static function kohde_showing( int $attachment_id ): int {
-		foreach ( array( (int) get_the_ID(), (int) ( get_post( $attachment_id )->post_parent ?? 0 ) ) as $post_id ) {
-			if ( $post_id && get_post_type( $post_id ) === Vfd_Store::POST_TYPE && in_array( $attachment_id, self::used_by( $post_id ), true ) ) {
+		$shown    = (int) get_the_ID();
+		$attached = (int) ( get_post( $attachment_id )->post_parent ?? 0 );
+		foreach ( array( $shown, $attached ) as $post_id ) {
+			if ( ! $post_id || get_post_type( $post_id ) !== Vfd_Store::POST_TYPE || ! in_array( $attachment_id, self::used_by( $post_id ), true ) ) {
+				continue;
+			}
+			if ( $post_id === $shown || get_post_status( $post_id ) === 'publish' ) {
 				return $post_id;
 			}
 		}

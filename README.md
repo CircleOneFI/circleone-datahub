@@ -270,7 +270,7 @@ Sivustolla kirjoitettu alt-teksti voittaa DataHubin alt-tekstin.
 - Versiota 0.6.0 vanhemmalla lisäosalla synkronoidulla sivustolla metakenttää ei vielä ole. Silloin DataHubin arvosta poikkeava alt-teksti tulkitaan paikalliseksi, eikä sitä korvata.
 - Jos kohteen kuvalla ei ole alt-tekstiä, lukija saa varatekstin: pääkuvalle kohteen nimen ja gallerian kuvalle muodon ”Perhemökki, kuva 2/13” kieliversion kielellä (suomi, englanti, ukraina, muilla kielillä englanti). Pääkuva on kohteen ensimmäinen kuva ja galleria jatkaa siitä. Varatekstiä ei tallenneta: hallintapaneeli näyttää alt-tekstin edelleen tyhjänä, jotta puuttuvat tekstit löytyvät.
 
-Varateksti annetaan samasta metakentästä, josta WordPress, GenerateBlocks ja ACF lukevat alt-tekstin, joten se toimii teeman kuvissa ja lohkojen dynaamisissa tageissa ilman muutoksia pohjaan. Kuva saa varatekstin vain, kun se on näytettävän kohteen oma kuva tai liitetty kohteeseen.
+Varateksti annetaan samasta metakentästä, josta WordPress, GenerateBlocks ja ACF lukevat alt-tekstin, joten se toimii teeman kuvissa ja lohkojen dynaamisissa tageissa ilman muutoksia pohjaan. Kuva saa varatekstin vain, kun se on näytettävän kohteen oma kuva tai liitetty julkaistuun kohteeseen. Luonnoksen, piilotetun tai yksityisen kohteen nimeä ei kerrota muilla sivuilla.
 
 #### Kuvien kieliversiot
 
