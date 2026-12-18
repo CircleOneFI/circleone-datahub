@@ -262,6 +262,29 @@ Muutossynkronointi ei koskaan merkitse kohteita poistuneiksi, koska DataHub ei k
 
 DataHubin kuvat ladataan mediakirjastoon (DataHubin 1920 px -koko). DataHubin pääkuva (`coverPhoto`) on artikkelikuva ja muut ovat galleriassa DataHubin järjestyksessä. Alt-teksti tallennetaan kuvan vaihtoehtoiseksi tekstiksi ja kuvaaja kuvatekstiksi sekä metakenttään `vfd_copyright`. Jo ladattu kuva tunnistetaan alkuperäisestä URL:stä eikä sitä ladata uudelleen. Kohteelta poistunut kuva poistetaan mediakirjastosta, jos mikään muu kohde ei käytä sitä. Kuvan latausvirhe kirjataan lokiin, eikä se keskeytä synkronointia; seuraava ajo yrittää uudelleen. Kaikilla kieliversioilla on samat kuvat.
 
+#### Kuvien kieliversiot
+
+Kun Polylangin mediatuki (mediatiedostojen kääntäminen) on päällä, kuvalla on yksi tiedosto ja yksi mediakirjaston rivi kutakin kieltä kohden. Näin alt-tekstin ja kuvatekstin voi kääntää. Lisäosa toimii silloin näin:
+
+- Jokainen kohteen kieliversio käyttää oman kielensä kuvariviä pääkuvana ja galleriassa.
+- DataHubista ladattu kuva saa kohteen kielen, ja lisäosa luo sille puuttuvat kieliversiot itse. Tiedostoa ei ladata eikä kopioida uudelleen. Uusi rivi saa alkuperäisen alt-tekstin ja kuvaajan.
+- DataHubissa muuttunut alt-teksti päivittyy alkuperäiseen ja niihin kieliversioihin, joissa oli vielä vanha teksti. Käännetty alt-teksti säilyy. Lisäosa ei konekäännä alt-tekstejä.
+- Kun kuva poistuu DataHubista tai lisäosa poistetaan, kuvan kaikki kieliversiot poistetaan. Jos jokin muu kohde käyttää kuvaa millä tahansa kielellä, kaikki rivit säilyvät.
+- Toimittajan lataamalle kuvalle lisäosa ei luo rivejä. Käsin lisätyn kohteen kieliversio käyttää kuvan omaa kieliversiota, jos sellainen on, ja muuten alkuperäistä kuvaa.
+
+Jos mediatuki otetaan käyttöön sivustolla, jolla on jo kohteita, DataHub-kohteet korjautuvat seuraavassa synkronoinnissa. Käsin lisättyjen kohteiden kieliversiot saa osoittamaan oman kielensä kuviin kerralla:
+
+```bash
+wp vfd relink-images --dry-run
+wp vfd relink-images
+```
+
+Ilman mediatukea kaikki kieliversiot käyttävät samaa kuvariviä kuten ennenkin.
+
+#### Polylangin synkronointiasetukset
+
+Polylangin asetus **Synkronointi > Mukautetut kentät** ei koske kohteiden kenttiä. Lisäosa kopioi yhteiset kentät kieliversioiden välillä itse, ja osa kentistä on kielikohtaisia (DataHub-kohteen verkkosivu- ja verkkokauppalinkki), joten Polylangin synkronointi sotkisi ne. Lisäosa kertoo Polylang Prolle, että kohteen kentät kopioidaan vain kerran, ja estää konekäännösmerkinnän `vfd_machine_translated` kopioitumisen kieliversiosta toiseen. **Artikkelikuva**-synkronointi voi olla päällä: se tekee saman kuin lisäosa.
+
 ## Synkronointi
 
 ### Tilat
@@ -391,6 +414,7 @@ wp vfd log --lines=100
 | `wp vfd ping` | Testaa avain ja yhteys |
 | `wp vfd translate [--dry-run] [--budget=<merkit>]` | Konekäännä puuttuvat kieliversiot ilman synkronointia; kuivaharjoitus näyttää jonon |
 | `wp vfd reset-names [--dry-run]` | Palauta konekäännettyjen kieliversioiden nimet lähdeversion nimiksi; kuivaharjoitus näyttää muutokset |
+| `wp vfd relink-images [--dry-run]` | Osoita jokaisen kieliversion pääkuva ja galleria oman kielensä kuvariveihin (Polylangin mediatuki); kuivaharjoitus näyttää muutokset |
 | `wp vfd log [--lines=<n>]` | Lokitiedoston loppu |
 
 ### Vakiot (wp-config.php)
@@ -591,7 +615,7 @@ Paketti tehdään `git archive` -komennolla, ja siihen tulevat vain lisäosan ti
 
 ## Poisto
 
-Lisäosan poistaminen wp-administa poistaa DataHub-kohteet kaikilla kielillä, niiden ladatut kuvat (paitsi kuvat, joita käsin lisätty kohde käyttää), asetukset, tilan, ajastukset ja transientit. Käsin lisätyt kohteet ja kategoriat säilyvät. Poistaminen käytöstä (deaktivointi) vain pysäyttää ajastukset.
+Lisäosan poistaminen wp-administa poistaa DataHub-kohteet kaikilla kielillä, niiden ladatut kuvat kieliversioineen (paitsi kuvat, joita käsin lisätty kohde käyttää), asetukset, tilan, ajastukset ja transientit. Käsin lisätyt kohteet ja kategoriat säilyvät. Poistaminen käytöstä (deaktivointi) vain pysäyttää ajastukset.
 
 ## Lisenssi
 

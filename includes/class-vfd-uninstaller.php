@@ -43,7 +43,7 @@ final class Vfd_Uninstaller {
 		$images = 0;
 		$in_use = Vfd_Images::used_ids();
 		foreach ( Vfd_Images::all_ours() as $attachment_id ) {
-			if ( ! isset( $in_use[ $attachment_id ] ) && wp_delete_attachment( $attachment_id, true ) ) {
+			if ( ! isset( $in_use[ $attachment_id ] ) && Vfd_Images::delete( $attachment_id ) ) {
 				++$images;
 			}
 		}

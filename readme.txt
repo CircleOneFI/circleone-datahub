@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,7 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
     wp vfd ping
     wp vfd translate [--dry-run] [--budget=<merkit>]
     wp vfd reset-names [--dry-run]
+    wp vfd relink-images [--dry-run]
     wp vfd log [--lines=<n>]
 
 == Teemalle ==
@@ -39,6 +40,14 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.5.0 =
+* Works with Polylang's media translation, where an image has one media library row per language. Each language version of a kohde uses the image row of its own language as featured image and in the gallery, so a translated alt text is shown.
+* An image downloaded from DataHub gets its missing language versions from the plugin: no new file, the alt text and the photographer are copied. A changed DataHub alt text reaches the language versions that still had the old one; a translated alt text stays.
+* The language versions of a DataHub image are deleted with it when the image leaves DataHub or the plugin is removed. Until now they would have stayed in the media library.
+* New command `wp vfd relink-images [--dry-run]` for a site where media translation was turned on after the kohteet were made: it points every language version to the images of its own language.
+* Polylang's synchronisation setting "Custom fields" no longer applies to the fields of a kohde. With it the language specific links of a DataHub-kohde were overwritten by another language version, and the konekäännös flag was copied to versions that are not machine translated.
+* Without media translation nothing changes: every language version uses the same image.
 
 = 0.4.0 =
 * The name of a kohde is no longer machine translated. A machine translated language version gets the name of the version it was translated from, because the names of companies and places came out wrong. A name DataHub has in the language is used as before. DataHub-kohteet get their source names back in the next sync; nothing is sent to DeepL for that.

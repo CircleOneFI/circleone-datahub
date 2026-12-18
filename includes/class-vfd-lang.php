@@ -6,6 +6,10 @@
  * Without Polylang (or with Polylang but no languages) the site has one
  * language, the default one, and posts have no language links.
  *
+ * With Polylang's media translation an image is one file and one media
+ * library row per language, so that its alt text can be translated:
+ * media_in() gives the row of a language.
+ *
  * @package CircleOneDatahub
  */
 
@@ -17,6 +21,28 @@ final class Vfd_Lang {
 
 	/** Languages the plugin knows how to label. Other site languages still work. */
 	public const SUPPORTED = array( 'fi', 'en', 'uk' );
+
+	/** Keep Polylang's own synchronisation away from what the plugin keeps in step itself. */
+	public static function register(): void {
+		add_filter( 'pll_acf_default_translation_setting', array( self::class, 'acf_translation_setting' ), 10, 2 );
+		add_filter( 'pll_copy_post_metas', array( self::class, 'copied_metas' ) );
+	}
+
+	/**
+	 * Polylang Pro synchronises every ACF field that is not text between the
+	 * language versions when its setting "Custom fields" is on. Kohde fields
+	 * are copied by the plugin, and some differ by language (the links of a
+	 * DataHub-kohde), so for them the answer stays "copy once".
+	 */
+	public static function acf_translation_setting( mixed $setting, mixed $field = null ): mixed {
+		$ours = is_array( $field ) && str_starts_with( (string) ( $field['key'] ?? '' ), 'field_vfd_' );
+		return $ours && $setting === 'sync' ? 'copy_once' : $setting;
+	}
+
+	/** The konekäännös flag belongs to one language version: Polylang must not copy it to the others. */
+	public static function copied_metas( mixed $keys ): mixed {
+		return is_array( $keys ) ? array_values( array_diff( $keys, array( Vfd_Store::META_MACHINE_TRANSLATED ) ) ) : $keys;
+	}
 
 	public static function is_multilingual(): bool {
 		return function_exists( 'pll_languages_list' ) && (bool) pll_languages_list( array( 'fields' => 'slug' ) );
@@ -97,6 +123,40 @@ final class Vfd_Lang {
 			return $post_id;
 		}
 		return (int) pll_get_post( $post_id, $lang );
+	}
+
+	/** Polylang's media translation is on: images have languages. */
+	public static function translates_media(): bool {
+		return self::is_multilingual() && function_exists( 'pll_is_translated_post_type' ) && pll_is_translated_post_type( 'attachment' );
+	}
+
+	/** Whether Polylang knows the language of a post. */
+	public static function has_language( int $post_id ): bool {
+		return self::is_multilingual() && (bool) pll_get_post_language( $post_id, 'slug' );
+	}
+
+	/**
+	 * The media library row of an image in a language. Without media
+	 * translation, or when the image has no row in the language, the image
+	 * itself; with $create the missing row is made the way Polylang makes it
+	 * (same file, parent in the same language, alt text copied).
+	 */
+	public static function media_in( int $attachment_id, string $lang, bool $create = false ): int {
+		if ( ! $attachment_id || ! self::translates_media() ) {
+			return $attachment_id;
+		}
+		$existing = (int) pll_get_post( $attachment_id, $lang );
+		if ( $existing ) {
+			return $existing;
+		}
+		if ( ! $create || ! self::has_language( $attachment_id ) || ! in_array( $lang, self::site_languages(), true ) ) {
+			return $attachment_id;
+		}
+		$posts = function_exists( 'PLL' ) ? ( PLL()->model->post ?? null ) : null;
+		if ( ! is_object( $posts ) || ! method_exists( $posts, 'create_media_translation' ) ) {
+			return $attachment_id;
+		}
+		return (int) $posts->create_media_translation( $attachment_id, $lang ) ?: $attachment_id;
 	}
 
 	/** Language of a term. Terms without one count as the default language. */

@@ -99,3 +99,241 @@ test(
 		assert_same( 2, count( $GLOBALS['wpt']['downloads'] ) );
 	}
 );
+
+/* ---------------------------------------------------------------- kuvien kieliversiot (Polylangin mediatuki) */
+
+test(
+	'kuvien kielet: each language version of a DataHub-kohde gets the image in its own language',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		media_languages_on();
+		run_sync();
+		$cover = Vfd_Images::find( SUP_COVER );
+		$other = Vfd_Images::find( SUP_OTHER );
+		assert_same( 'fi', pll_get_post_language( $cover ), 'the downloaded image has the language of the kohde' );
+		assert_same( array( 'en', 'fi', 'uk' ), array_keys( image_versions( $cover ) ), 'one row per language' );
+		foreach ( array( 'fi', 'en', 'uk' ) as $lang ) {
+			$version = kohde( SUP, $lang );
+			assert_same( image_versions( $cover )[ $lang ], get_post_thumbnail_id( $version->ID ), "$lang featured image" );
+			assert_same( array( image_versions( $other )[ $lang ] ), field( $version, Vfd_Fields::GALLERY ), "$lang gallery" );
+		}
+		$uk = image_versions( $cover )['uk'];
+		assert_same( get_post_meta( $cover, '_wp_attached_file', true ), get_post_meta( $uk, '_wp_attached_file', true ), 'the same file' );
+		assert_same( 'SUP board in the lake Pyhäjärvi säkylä', get_post_meta( $uk, '_wp_attachment_image_alt', true ), 'alt text copied' );
+		assert_same( 'Kristalliranta', get_post_meta( $uk, Vfd_Images::META_COPYRIGHT, true ), 'photographer on every row' );
+		assert_same( kohde( SUP, 'uk' )->ID, get_post( $uk )->post_parent, 'attached to the kohde of its language' );
+		assert_same( 2, count( $GLOBALS['wpt']['downloads'] ), 'nothing downloaded twice' );
+
+		run_sync();
+		assert_same( 6, count( library() ), 'a second run creates nothing' );
+		assert_same( 2, count( $GLOBALS['wpt']['downloads'] ) );
+	}
+);
+
+test(
+	'kuvien kielet: the image of a kohde that DataHub has only in English is English',
+	function () {
+		sync_setup( array( fixture( COTTAGE ) ) );
+		media_languages_on();
+		run_sync();
+		$cover = get_post_thumbnail_id( kohde( COTTAGE, 'en' )->ID );
+		assert_same( 'en', pll_get_post_language( $cover ) );
+		assert_true( Vfd_Images::is_ours( $cover ) );
+		foreach ( array( 'fi', 'uk' ) as $lang ) {
+			$thumb = get_post_thumbnail_id( kohde( COTTAGE, $lang )->ID );
+			assert_same( $lang, pll_get_post_language( $thumb ), "$lang version of the image" );
+			assert_same( image_versions( $cover )[ $lang ], $thumb );
+		}
+	}
+);
+
+test(
+	'kuvien kielet: images downloaded before media translation was turned on get languages in the next sync',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		run_sync();
+		$cover = Vfd_Images::find( SUP_COVER );
+		assert_same( false, pll_get_post_language( $cover ) );
+		media_languages_on();
+		run_sync();
+		assert_same( 'fi', pll_get_post_language( $cover ) );
+		assert_same( $cover, get_post_thumbnail_id( kohde( SUP, 'fi' )->ID ) );
+		assert_same( image_versions( $cover )['en'], get_post_thumbnail_id( kohde( SUP, 'en' )->ID ) );
+		assert_same( image_versions( $cover )['uk'], get_post_thumbnail_id( kohde( SUP, 'uk' )->ID ) );
+	}
+);
+
+test(
+	'kuvien kielet: an image removed from DataHub is deleted in every language',
+	function () {
+		$client = sync_setup( array( fixture( SUP ) ) );
+		media_languages_on();
+		run_sync();
+		assert_same( 6, count( library() ) );
+		assert_true( Vfd_Images::is_ours( image_versions( Vfd_Images::find( SUP_COVER ) )['uk'] ), 'a language version is ours too' );
+
+		$sup                  = fixture( SUP );
+		$sup['productImages'] = array();
+		$client->products     = array( $sup );
+		run_sync();
+		assert_same( array(), library(), 'no rows left in the library' );
+		foreach ( array( 'fi', 'en', 'uk' ) as $lang ) {
+			assert_same( 0, get_post_thumbnail_id( kohde( SUP, $lang )->ID ), $lang );
+			assert_same( array(), field( kohde( SUP, $lang ), Vfd_Fields::GALLERY ) ?: array(), $lang );
+		}
+	}
+);
+
+test(
+	'kuvien kielet: an image another kohde uses in any language is kept in every language',
+	function () {
+		$client = sync_setup( array( fixture( SUP ) ) );
+		media_languages_on();
+		run_sync();
+		$cover  = image_versions( Vfd_Images::find( SUP_COVER ) );
+		$manual = manual_kohde( 'Beach', 'en' );
+		set_post_thumbnail( $manual, $cover['en'] ); // an editor reused the English row
+
+		$sup                  = fixture( SUP );
+		$sup['productImages'] = array();
+		$client->products     = array( $sup );
+		run_sync();
+		sort( $cover );
+		assert_same( $cover, library(), 'the cover photo stays, the other image is gone' );
+	}
+);
+
+test(
+	'kuvien kielet: a changed DataHub alt text reaches the language versions that still had the old one',
+	function () {
+		$client = sync_setup( array( fixture( SUP ) ) );
+		media_languages_on();
+		run_sync();
+		$cover = image_versions( Vfd_Images::find( SUP_COVER ) );
+		update_post_meta( $cover['en'], '_wp_attachment_image_alt', 'A SUP board on Lake Pyhäjärvi' ); // translated by hand
+
+		$sup = fixture( SUP );
+		foreach ( $sup['productImages'] as &$image ) {
+			if ( $image['originalUrl'] === SUP_COVER ) {
+				$image['altText']   = 'SUP-lauta Pyhäjärvellä';
+				$image['copyright'] = 'Säkylän kunta';
+			}
+		}
+		unset( $image );
+		$sup['updatedAt'] = gmdate( 'Y-m-d\TH:i:s+00:00', time() + 60 );
+		$client->products = array( $sup );
+		run_sync();
+		assert_same( 'SUP-lauta Pyhäjärvellä', get_post_meta( $cover['fi'], '_wp_attachment_image_alt', true ) );
+		assert_same( 'SUP-lauta Pyhäjärvellä', get_post_meta( $cover['uk'], '_wp_attachment_image_alt', true ), 'an untouched copy follows' );
+		assert_same( 'A SUP board on Lake Pyhäjärvi', get_post_meta( $cover['en'], '_wp_attachment_image_alt', true ), 'a translated alt text stays' );
+		foreach ( $cover as $lang => $id ) {
+			assert_same( 'Säkylän kunta', get_post_meta( $id, Vfd_Images::META_COPYRIGHT, true ), "$lang photographer" );
+			assert_same( 'Säkylän kunta', get_post( $id )->post_excerpt, "$lang caption" );
+		}
+	}
+);
+
+test(
+	'kuvien kielet: the versions of a käsin lisätty kohde use the language versions an image has',
+	function () {
+		sync_setup( array() );
+		media_languages_on();
+		$cover   = an_image( 'ranta.jpg', 'fi', array( 'en' ) ); // no Ukrainian version
+		$gallery = an_image( 'laituri.jpg', 'fi', array( 'en', 'uk' ) );
+		$id      = manual_kohde( 'Uimaranta', 'fi', array( Vfd_Fields::GALLERY => array( $gallery['fi'] ) ) );
+		set_post_thumbnail( $id, $cover['fi'] );
+		run_sync();
+		$versions = Vfd_Store::versions( $id );
+		assert_same( $cover['en'], get_post_thumbnail_id( $versions['en'] ) );
+		assert_same( $cover['fi'], get_post_thumbnail_id( $versions['uk'] ), 'the original when the image has no version in the language' );
+		assert_same( array( $gallery['en'] ), field( $versions['en'], Vfd_Fields::GALLERY ) );
+		assert_same( array( $gallery['uk'] ), field( $versions['uk'], Vfd_Fields::GALLERY ) );
+		assert_same( 5, count( library() ), 'no rows are created for an image the editor uploaded' );
+
+		$new = an_image( 'kesa.jpg', 'fi', array( 'en', 'uk' ) );
+		set_post_thumbnail( $id, $new['fi'] );
+		editor_saves( $id, array( Vfd_Fields::GALLERY => array( $cover['fi'], $gallery['fi'] ) ) );
+		assert_same( $new['uk'], get_post_thumbnail_id( $versions['uk'] ), 'a changed featured image follows in the right language' );
+		assert_same( array( $cover['en'], $gallery['en'] ), field( $versions['en'], Vfd_Fields::GALLERY ) );
+		assert_same( array( $cover['fi'], $gallery['uk'] ), field( $versions['uk'], Vfd_Fields::GALLERY ) );
+	}
+);
+
+test(
+	'kuvien kielet: removing the plugin deletes the language versions of DataHub images too',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		media_languages_on();
+		$own = an_image( 'oma.jpg', 'fi', array( 'en' ) );
+		run_sync();
+		assert_same( 8, count( library() ) );
+		$result = Vfd_Uninstaller::run();
+		sort( $own );
+		assert_same( $own, library(), 'only the image an editor uploaded is left' );
+		assert_same( 2, $result['images'], 'counted as images, not as rows' );
+	}
+);
+
+test(
+	'kuvien kielet: relink points the versions that existed before media translation to the rows of their language',
+	function () {
+		sync_setup( array() );
+		$image = wp_insert_post(
+			array(
+				'post_type'   => 'attachment',
+				'post_status' => 'inherit',
+				'post_title'  => 'ranta.jpg',
+			)
+		);
+		$id    = manual_kohde( 'Uimaranta', 'fi', array( Vfd_Fields::GALLERY => array( $image ) ) );
+		set_post_thumbnail( $id, $image );
+		run_sync();
+		$versions = Vfd_Store::versions( $id );
+		assert_same( $image, get_post_thumbnail_id( $versions['en'] ), 'one row for every language so far' );
+
+		// Media translation is turned on and the image gets its language versions, as Polylang or a script makes them.
+		media_languages_on();
+		pll_set_post_language( $image, 'fi' );
+		$en = PLL()->model->post->create_media_translation( $image, 'en' );
+		$uk = PLL()->model->post->create_media_translation( $image, 'uk' );
+
+		$rows = Vfd_Images::relink( true );
+		assert_same( array( $versions['en'], $versions['uk'] ), array_column( $rows, 'post_id' ) );
+		assert_same( array( 2, 2 ), array_column( $rows, 'images' ), 'featured image and one gallery image each' );
+		assert_same( $image, get_post_thumbnail_id( $versions['en'] ), 'a dry run changes nothing' );
+
+		assert_same( $rows, Vfd_Images::relink() );
+		assert_same( $en, get_post_thumbnail_id( $versions['en'] ) );
+		assert_same( array( $uk ), field( $versions['uk'], Vfd_Fields::GALLERY ) );
+		assert_same( $image, get_post_thumbnail_id( $id ), 'the Finnish version keeps the Finnish row' );
+		assert_same( array(), Vfd_Images::relink(), 'nothing left to change' );
+	}
+);
+
+/* ---------------------------------------------------------------- Polylangin synkronointi */
+
+test(
+	'polylang: the synchronisation of custom fields never applies to the fields of a kohde',
+	function () {
+		sync_setup( array() );
+		$setting = static fn( string $polylang, array $field ) => apply_filters( 'pll_acf_default_translation_setting', $polylang, $field );
+		$url     = array(
+			'key'  => Vfd_Fields::key( 'vfd_website_url' ),
+			'type' => 'url',
+		);
+		assert_same( 'copy_once', $setting( 'sync', $url ), 'a kohde field is copied once, as without the Polylang setting' );
+		assert_same( 'copy_once', $setting( 'sync', array( 'key' => Vfd_Fields::key( 'vfd_extra_links_url' ) ) ), 'sub fields of repeaters too' );
+		assert_same( 'copy_once', $setting( 'copy_once', $url ) );
+		assert_same( 'translate', $setting( 'translate', array( 'key' => Vfd_Fields::key( 'vfd_phone' ) ) ), 'text fields are left as Polylang has them' );
+		assert_same( 'sync', $setting( 'sync', array( 'key' => 'field_of_another_plugin' ) ), 'fields of others are not touched' );
+	}
+);
+
+test(
+	'polylang: the konekäännös flag is not copied from one language version to another',
+	function () {
+		sync_setup( array() );
+		$keys = apply_filters( 'pll_copy_post_metas', array( 'some_field', Vfd_Store::META_MACHINE_TRANSLATED, '_thumbnail_id' ), true, 1, 2, 'en' );
+		assert_same( array( 'some_field', '_thumbnail_id' ), $keys );
+	}
+);

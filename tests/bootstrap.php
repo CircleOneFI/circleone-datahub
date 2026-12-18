@@ -41,6 +41,7 @@ function wp_reset_world(): void {
 			'post_lang'   => array(), // post id => slug
 			'groups'      => array(), // post id => group id
 			'term_groups' => array(), // term id => lang => term id
+			'media'       => false,   // Polylang's "media translation": images have languages
 		),
 		'downloads' => array(),      // urls passed to media_sideload_image
 		'fail_urls' => array(),      // urls that fail to download
@@ -987,6 +988,48 @@ function pll_get_post_translations( $id ) {
 function pll_get_post( $id, $lang = '' ) {
 	return pll_get_post_translations( $id )[ $lang ] ?? false;
 }
+function pll_is_translated_post_type( $post_type ) {
+	return $GLOBALS['wpt']['pll']['active'] && ( $post_type !== 'attachment' || $GLOBALS['wpt']['pll']['media'] );
+}
+
+/**
+ * PLL()->model->post->create_media_translation() as in Polylang: a new
+ * attachment row for the same file with the parent's translation as its
+ * parent. It copies the file, its metadata and the alt text, nothing else.
+ */
+final class Wpt_Pll_Posts {
+	public function create_media_translation( $post_id, $lang ) {
+		$post = get_post( (int) $post_id );
+		if ( ! $post || ! in_array( $lang, $GLOBALS['wpt']['pll']['languages'], true ) ) {
+			return 0;
+		}
+		$id = wp_insert_post(
+			array(
+				'post_type'    => 'attachment',
+				'post_status'  => 'inherit',
+				'post_title'   => $post->post_title,
+				'post_excerpt' => $post->post_excerpt,
+				'post_parent'  => $post->post_parent ? (int) pll_get_post( $post->post_parent, $lang ) : 0,
+			)
+		);
+		foreach ( array( '_wp_attached_file', '_wp_attachment_metadata', '_wp_attachment_image_alt' ) as $key ) {
+			if ( metadata_exists( 'post', $post->ID, $key ) ) {
+				update_post_meta( $id, $key, get_post_meta( $post->ID, $key, true ) );
+			}
+		}
+		pll_set_post_language( $id, $lang );
+		$translations          = pll_get_post_translations( $post->ID );
+		$translations[ $lang ] = $id;
+		pll_save_post_translations( $translations );
+		return $id;
+	}
+}
+function PLL() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid -- Polylang's name
+	static $pll = null;
+	$pll      ??= (object) array( 'model' => (object) array( 'post' => new Wpt_Pll_Posts() ) );
+	return $pll;
+}
+
 function pll_set_term_language( $id, $lang ) {
 	$GLOBALS['wpt']['terms'][ (int) $id ]['lang'] = $lang;
 }
@@ -1011,7 +1054,7 @@ function media_sideload_image( $file, $post_id = 0, $desc = null, $return_type =
 	if ( in_array( $file, $GLOBALS['wpt']['fail_urls'], true ) ) {
 		return new WP_Error( 'http_404', 'Not Found' );
 	}
-	return wp_insert_post(
+	$id = wp_insert_post(
 		array(
 			'post_type'   => 'attachment',
 			'post_status' => 'inherit',
@@ -1019,6 +1062,8 @@ function media_sideload_image( $file, $post_id = 0, $desc = null, $return_type =
 			'post_parent' => (int) $post_id,
 		)
 	);
+	update_post_meta( $id, '_wp_attached_file', '2026/12/' . basename( (string) parse_url( $file, PHP_URL_PATH ) ) );
+	return $id;
 }
 
 /* ---- site transients, HTTP and plugin headers for Vfd_Updater ---- */

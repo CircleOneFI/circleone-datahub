@@ -234,6 +234,42 @@ final class Vfd_Cli {
 	}
 
 	/**
+	 * Point every language version of every kohde to the images of its own language.
+	 *
+	 * For a site where Polylang's media translation was turned on after the
+	 * kohteet were made. With media translation an image has one media
+	 * library row per language, and this makes the featured image and the
+	 * gallery of each language version use the row of its language. An image
+	 * without a row in a language is left as it is; for an image downloaded
+	 * from DataHub the missing row is created.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--dry-run]
+	 * : List the language versions that would change; change nothing.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp vfd relink-images --dry-run
+	 *     wp vfd relink-images
+	 *
+	 * @subcommand relink-images
+	 */
+	public function relink_images( array $args, array $assoc ): void {
+		if ( ! Vfd_Lang::translates_media() ) {
+			WP_CLI::error( 'Media translation is not on in Polylang: every language version uses the same image.' );
+		}
+		$dry  = ! empty( $assoc['dry-run'] );
+		$rows = Vfd_Images::relink( $dry );
+		if ( ! $rows ) {
+			WP_CLI::success( 'Every language version already uses the images of its own language.' );
+			return;
+		}
+		WP_CLI\Utils\format_items( 'table', $rows, array( 'post_id', 'lang', 'kohde', 'images' ) );
+		WP_CLI::success( sprintf( $dry ? 'Dry run: %d language versions would change.' : '%d language versions changed.', count( $rows ) ) );
+	}
+
+	/**
 	 * Show the end of the sync log file.
 	 *
 	 * [--lines=<n>]

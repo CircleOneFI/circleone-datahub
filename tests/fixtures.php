@@ -100,6 +100,52 @@ function manual_kohde( string $title, string $lang = 'fi', array $fields = array
 	return $id;
 }
 
+/** Polylang's media translation on: every image has a language and may have language versions. */
+function media_languages_on(): void {
+	$GLOBALS['wpt']['pll']['media'] = true;
+}
+
+/** An image an editor uploaded, with language versions in the given other languages. @return array<string, int> lang => attachment id */
+function an_image( string $file, string $lang = 'fi', array $versions = array() ): array {
+	$id = wp_insert_post(
+		array(
+			'post_type'   => 'attachment',
+			'post_status' => 'inherit',
+			'post_title'  => $file,
+		)
+	);
+	update_post_meta( $id, '_wp_attached_file', '2026/12/' . $file );
+	pll_set_post_language( $id, $lang );
+	$out = array( $lang => $id );
+	foreach ( $versions as $other ) {
+		$out[ $other ] = PLL()->model->post->create_media_translation( $id, $other );
+	}
+	return $out;
+}
+
+/** @return array<string, int> lang => attachment id of the language versions of an image. */
+function image_versions( int $attachment_id ): array {
+	$versions = pll_get_post_translations( $attachment_id );
+	ksort( $versions );
+	return $versions;
+}
+
+/** @return int[] Every attachment in the media library. */
+function library(): array {
+	return array_map(
+		'intval',
+		get_posts(
+			array(
+				'post_type'      => 'attachment',
+				'post_status'    => 'any',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'lang'           => '',
+			)
+		)
+	);
+}
+
 /** Kulttuuri ja vapaa-aika > Matkailu in fi, en and uk, set as the matkailusivu. */
 function travel_pages(): array {
 	$pages = array();

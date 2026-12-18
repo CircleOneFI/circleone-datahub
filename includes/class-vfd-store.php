@@ -335,12 +335,12 @@ final class Vfd_Store {
 		}
 		if ( $primary ) {
 			self::copy_local( $primary, $post_id );
-			// Kuvat are shared by every language version.
+			// Kuvat are shared by every language version, each using the media library row of its language.
 			$thumb = (int) get_post_thumbnail_id( $primary );
 			if ( $thumb ) {
-				set_post_thumbnail( $post_id, $thumb );
+				set_post_thumbnail( $post_id, Vfd_Images::in_language( $thumb, $lang, $post_id ) );
 			}
-			update_field( Vfd_Fields::key( Vfd_Fields::GALLERY ), Vfd_Fields::get( $primary, Vfd_Fields::GALLERY ) ?: array(), $post_id );
+			update_field( Vfd_Fields::key( Vfd_Fields::GALLERY ), Vfd_Images::all_in_language( Vfd_Fields::get( $primary, Vfd_Fields::GALLERY ), $lang, $post_id ), $post_id );
 		}
 		return $post_id;
 	}
@@ -350,9 +350,11 @@ final class Vfd_Store {
 	 * (contact details, links, images, ...) from one version to another.
 	 */
 	public static function copy_shared( int $from, int $to ): void {
+		$lang = Vfd_Lang::of_post( $to );
 		foreach ( Vfd_Fields::DATAHUB_FIELDS as $name ) {
 			if ( ! in_array( $name, Vfd_Fields::LANGUAGE_FIELDS, true ) ) {
-				update_field( Vfd_Fields::key( $name ), Vfd_Fields::get( $from, $name ), $to );
+				$value = Vfd_Fields::get( $from, $name );
+				update_field( Vfd_Fields::key( $name ), $name === Vfd_Fields::GALLERY ? Vfd_Images::all_in_language( $value, $lang ) : $value, $to );
 			}
 		}
 		foreach ( Vfd_Fields::LANGUAGE_FIELDS as $name ) {
@@ -362,7 +364,7 @@ final class Vfd_Store {
 		}
 		$thumb = (int) get_post_thumbnail_id( $from );
 		if ( $thumb ) {
-			set_post_thumbnail( $to, $thumb );
+			set_post_thumbnail( $to, Vfd_Images::in_language( $thumb, $lang ) );
 		} else {
 			delete_post_thumbnail( $to );
 		}
