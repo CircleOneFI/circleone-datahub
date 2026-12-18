@@ -207,10 +207,10 @@ test(
 		$pages = travel_pages();
 		run_sync();
 		$GLOBALS['wpt']['pll']['current'] = 'fi';
-		assert_same( array( 'FI:Family Cottage', 'Hirsihuvila Metso', 'Kalastuspäivä oppaan kanssa', 'SUP-lautojen vuokraus', 'Säkylän kirkko' ), child_titles( page_list(), $pages['fi']['travel'] ) );
+		assert_same( array( 'Family Cottage', 'Hirsihuvila Metso', 'Kalastuspäivä oppaan kanssa', 'SUP-lautojen vuokraus', 'Säkylän kirkko' ), child_titles( page_list(), $pages['fi']['travel'] ) );
 		$GLOBALS['wpt']['pll']['current'] = 'en';
 		Vfd_Tree::flush_cache();
-		assert_same( array( 'EN:Säkylän kirkko', 'Family Cottage', 'Fishing day with guide', 'Rent a SUP-board', 'Villa "Metso"' ), child_titles( page_list(), $pages['en']['travel'] ), 'same language only' );
+		assert_same( array( 'Family Cottage', 'Fishing day with guide', 'Rent a SUP-board', 'Säkylän kirkko', 'Villa "Metso"' ), child_titles( page_list(), $pages['en']['travel'] ), 'same language only' );
 	}
 );
 

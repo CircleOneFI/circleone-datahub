@@ -97,6 +97,7 @@ final class Vfd_Admin {
 		$current['tree_enabled']        = ! empty( $input['tree_enabled'] );
 		$current['sync_enabled']        = ! empty( $input['sync_enabled'] );
 		$current['translation_enabled'] = ! empty( $input['translation_enabled'] );
+		$current['translate_names']     = ! empty( $input['translate_names'] );
 		$current['char_budget']         = max( 0, (int) ( $input['char_budget'] ?? 0 ) );
 		$email                          = sanitize_email( (string) ( $input['notify_email'] ?? '' ) );
 		$current['notify_email']        = is_email( $email ) ? $email : '';
@@ -267,6 +268,13 @@ final class Vfd_Admin {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Konekäännös', 'circleone-datahub' ); ?></th>
 						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[translation_enabled]" value="1" <?php checked( $s['translation_enabled'] ); ?>> <?php esc_html_e( 'Käännä puuttuvat kieliversiot Polylang Pron konekäännöksellä', 'circleone-datahub' ); ?></label></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Kohteen nimi', 'circleone-datahub' ); ?></th>
+						<td>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[translate_names]" value="1" <?php checked( $s['translate_names'] ); ?>> <?php esc_html_e( 'Käännä myös kohteen nimi', 'circleone-datahub' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Oletuksena konekäännetty kieliversio saa lähdekielen nimen sellaisenaan, koska yritysten ja paikkojen nimet kääntyvät usein väärin. DataHubin oma nimi käytetään aina, kun kielellä on sellainen. Muutos tulee DataHub-kohteisiin voimaan seuraavassa synkronoinnissa.', 'circleone-datahub' ); ?></p>
+						</td>
 					</tr>
 					<tr>
 						<th scope="row"><label for="vfd-budget"><?php esc_html_e( 'Merkkibudjetti', 'circleone-datahub' ); ?></label></th>

@@ -13,8 +13,10 @@
  * that the editor maintains them. The source hashes let wp-admin say that
  * the Finnish version changed, and "Käännä uudelleen" overwrites on request.
  *
- * Addresses, phone numbers, emails and URLs are never sent: only titles and
- * texts are.
+ * Addresses, phone numbers, emails and URLs are never sent: only texts are,
+ * and the name of the kohde when the setting "Käännä myös kohteen nimi" is
+ * on. Without it a machine translated version has the name of its source,
+ * because most names are proper names.
  *
  * @package CircleOneDatahub
  */
@@ -75,9 +77,8 @@ final class Vfd_Translations {
 				return $result;
 			}
 			$result = array_map( static fn( $t ) => html_entity_decode( (string) $t, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $result );
-			if ( isset( $result['title'] ) ) {
-				$result['title'] = Vfd_Fields::text( $result['title'] ); // a translation is cleaned like the name it came from
-			}
+			// A translated name is cleaned like the name it came from; an untranslated one is the source name.
+			$name    = isset( $result['title'] ) ? Vfd_Fields::text( $result['title'] ) : $title;
 			$content = null;
 			if ( ! $post_id || in_array( 'content', $changed, true ) ) {
 				$translated_paragraphs = array();
@@ -91,7 +92,7 @@ final class Vfd_Translations {
 			try {
 				if ( ! $post_id ) {
 					$slug    = isset( $group[ $source ] ) ? (string) get_post( $group[ $source ] )->post_name : sanitize_title( $title );
-					$post_id = Vfd_Store::create_version( $group, $lang, (string) $result['title'], (string) $content, $slug );
+					$post_id = Vfd_Store::create_version( $group, $lang, $name, (string) $content, $slug );
 					if ( ! $post_id ) {
 						continue;
 					}
@@ -102,8 +103,8 @@ final class Vfd_Translations {
 					Vfd_Lang::link( $group );
 				} else {
 					$update = array( 'ID' => $post_id );
-					if ( isset( $result['title'] ) ) {
-						$update['post_title'] = (string) $result['title'];
+					if ( in_array( 'title', $changed, true ) ) {
+						$update['post_title'] = $name;
 					}
 					if ( $content !== null ) {
 						$update['post_content'] = $content;
@@ -123,7 +124,9 @@ final class Vfd_Translations {
 			} finally {
 				Vfd_Store::$writing = false;
 			}
-			++$translated;
+			if ( $strings ) {
+				++$translated; // a name copied from the source is not a translation
+			}
 		}
 		return array(
 			'posts'      => $group,
@@ -145,8 +148,10 @@ final class Vfd_Translations {
 		}
 		$title      = Vfd_Fields::text( $info['name'] );
 		$paragraphs = self::split_paragraphs( (string) ( $info['description'] ?? '' ) );
+		$translate  = Vfd_Settings::translate_names();
 		$hashes     = array(
-			'title'   => md5( $source . '|' . $title ),
+			// The setting is part of the hash: changing it renames the versions in the next sync.
+			'title'   => md5( ( $translate ? '' : 'name|' ) . $source . '|' . $title ),
 			'content' => md5( $source . '|' . implode( "\n\n", $paragraphs ) ),
 		);
 		$post_id    = (int) ( $group[ $lang ] ?? 0 );
@@ -156,7 +161,7 @@ final class Vfd_Translations {
 			return null; // muuttumaton lähdeteksti: no request
 		}
 		$strings = array();
-		if ( ! $post_id || in_array( 'title', $changed, true ) ) {
+		if ( $translate && ( ! $post_id || in_array( 'title', $changed, true ) ) ) {
 			$strings['title'] = $title;
 		}
 		if ( ! $post_id || in_array( 'content', $changed, true ) ) {
@@ -176,7 +181,7 @@ final class Vfd_Translations {
 		$out = array();
 		foreach ( $missing as $lang ) {
 			$job = self::datahub_job( $product, $group, $lang );
-			if ( $job ) {
+			if ( $job && $job['strings'] ) {
 				$out[ $lang ] = Vfd_Translator::cost( $job['strings'] );
 			}
 		}
@@ -277,15 +282,15 @@ final class Vfd_Translations {
 	/**
 	 * Texts of a käsin lisätty kohde that konekäännös translates, keyed by
 	 * field. Block comments are kept out of the strings and put back after.
+	 * The name is one of them only with the setting "Käännä myös kohteen nimi".
 	 *
 	 * @return array<string, string>
 	 */
 	public static function manual_texts( int $post_id ): array {
 		$post  = get_post( $post_id );
-		$texts = array(
-			'title'   => (string) ( $post->post_title ?? '' ),
-			'excerpt' => (string) ( $post->post_excerpt ?? '' ),
-		);
+		$texts = Vfd_Settings::translate_names() ? array( 'title' => (string) ( $post->post_title ?? '' ) ) : array();
+
+		$texts['excerpt'] = (string) ( $post->post_excerpt ?? '' );
 		foreach ( self::content_segments( (string) ( $post->post_content ?? '' ) ) as $i => $segment ) {
 			if ( ! $segment['comment'] && trim( $segment['text'] ) !== '' ) {
 				$texts[ 'content.' . $i ] = $segment['text'];
@@ -314,7 +319,7 @@ final class Vfd_Translations {
 	public static function manual_hashes( int $post_id ): array {
 		$texts = self::manual_texts( $post_id );
 		return array(
-			'title'      => md5( $texts['title'] ),
+			'title'      => md5( (string) ( get_post( $post_id )->post_title ?? '' ) ),
 			'excerpt'    => md5( $texts['excerpt'] ),
 			'content'    => md5( (string) ( get_post( $post_id )->post_content ?? '' ) ),
 			'extra_info' => md5( $texts['extra_info'] ),
@@ -362,7 +367,7 @@ final class Vfd_Translations {
 			try {
 				$post_id = (int) ( $versions[ $lang ] ?? 0 );
 				if ( ! $post_id ) {
-					$post_id = Vfd_Store::create_version( $versions, $lang, (string) $result['title'], $content, (string) ( $post->post_name ?? '' ) );
+					$post_id = Vfd_Store::create_version( $versions, $lang, (string) ( $result['title'] ?? $post->post_title ?? '' ), $content, (string) ( $post->post_name ?? '' ) );
 					if ( ! $post_id ) {
 						continue;
 					}
@@ -371,13 +376,14 @@ final class Vfd_Translations {
 					$versions[ $lang ] = $post_id;
 					Vfd_Lang::link( $versions );
 				} else {
-					wp_update_post(
-						array(
-							'ID'           => $post_id,
-							'post_title'   => (string) $result['title'],
-							'post_content' => $content,
-						)
+					$update = array(
+						'ID'           => $post_id,
+						'post_content' => $content,
 					);
+					if ( isset( $result['title'] ) ) {
+						$update['post_title'] = (string) $result['title']; // otherwise the name of the version is the editor's
+					}
+					wp_update_post( $update );
 				}
 				wp_update_post(
 					array(
@@ -475,6 +481,55 @@ final class Vfd_Translations {
 		}
 		$result = self::translate_manual( $post_id, Vfd_Sync::make_translator( (int) Vfd_Settings::get( 'char_budget' ) ) );
 		Vfd_Logger::log( is_wp_error( $result ) ? 'Manual translation failed: ' . $result->get_error_message() : sprintf( 'Manual translation: %d versions created.', $result['translated'] ), array( 'post' => $post_id ) );
+	}
+
+	/* ------------------------------------------------------------ nimet */
+
+	/**
+	 * Give every machine translated version the name of the version it was
+	 * translated from, for a site whose names were translated before the
+	 * setting existed. Texts are left alone. A version does not record who
+	 * typed its name, so a name an editor corrected is replaced as well.
+	 *
+	 * @return array<int, array{post_id: int, lang: string, old: string, new: string}> the names that changed, or with $dry_run would
+	 */
+	public static function reset_names( bool $dry_run = false ): array {
+		$rows = array();
+		$mine = array(
+			'meta_key'   => Vfd_Store::META_MACHINE_TRANSLATED, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a one-off command
+			'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- a one-off command
+		);
+		foreach ( Vfd_Store::query( $mine ) as $post_id ) {
+			$mt        = get_post_meta( $post_id, Vfd_Store::META_MT, true );
+			$mt        = is_array( $mt ) ? $mt : array();
+			$source_id = (int) ( $mt['source_id'] ?? Vfd_Store::versions( $post_id )[ (string) ( $mt['source'] ?? '' ) ] ?? 0 );
+			$source    = $source_id && $source_id !== $post_id ? get_post( $source_id ) : null;
+			$old       = (string) get_post( $post_id )->post_title;
+			if ( ! $source || $source->post_status === 'trash' || get_post_status( $post_id ) === 'trash' || (string) $source->post_title === $old ) {
+				continue;
+			}
+			$rows[] = array(
+				'post_id' => $post_id,
+				'lang'    => Vfd_Lang::of_post( $post_id ),
+				'old'     => $old,
+				'new'     => (string) $source->post_title,
+			);
+			if ( $dry_run ) {
+				continue;
+			}
+			Vfd_Store::$writing = true;
+			try {
+				wp_update_post(
+					array(
+						'ID'         => $post_id,
+						'post_title' => (string) $source->post_title,
+					)
+				);
+			} finally {
+				Vfd_Store::$writing = false;
+			}
+		}
+		return $rows;
 	}
 
 	/* ------------------------------------------------------------ reader notice */

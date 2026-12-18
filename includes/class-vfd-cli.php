@@ -203,6 +203,37 @@ final class Vfd_Cli {
 	}
 
 	/**
+	 * Give machine translated language versions the name of their source version.
+	 *
+	 * For a site whose names were machine translated before the setting
+	 * "Käännä myös kohteen nimi" existed. Texts are left alone. A name an
+	 * editor typed into a machine translated version is replaced as well:
+	 * look at the list with --dry-run first.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--dry-run]
+	 * : List the names that would change; change nothing.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp vfd reset-names --dry-run
+	 *     wp vfd reset-names
+	 *
+	 * @subcommand reset-names
+	 */
+	public function reset_names( array $args, array $assoc ): void {
+		$dry  = ! empty( $assoc['dry-run'] );
+		$rows = Vfd_Translations::reset_names( $dry );
+		if ( ! $rows ) {
+			WP_CLI::success( 'Every machine translated version already has the name of its source.' );
+			return;
+		}
+		WP_CLI\Utils\format_items( 'table', $rows, array( 'post_id', 'lang', 'old', 'new' ) );
+		WP_CLI::success( sprintf( $dry ? 'Dry run: %d names would change.' : '%d names changed.', count( $rows ) ) );
+	}
+
+	/**
 	 * Show the end of the sync log file.
 	 *
 	 * [--lines=<n>]

@@ -29,6 +29,7 @@ final class Vfd_Settings {
 			'tree_enabled'        => true,
 			'sync_enabled'        => true,
 			'translation_enabled' => true,
+			'translate_names'     => false,   // konekäännös leaves the name of a kohde as it is
 			'char_budget'         => 50000,   // per run, 0 = unlimited
 			'notify_email'        => '',
 		);
@@ -77,6 +78,11 @@ final class Vfd_Settings {
 	/** @return string[] */
 	public static function never_ids(): array {
 		return self::id_list( self::get( 'never_ids' ) );
+	}
+
+	/** Konekäännös translates the name of a kohde too. Off by default: most names are proper names. */
+	public static function translate_names(): bool {
+		return (bool) self::get( 'translate_names' );
 	}
 
 	public static function is_configured(): bool {

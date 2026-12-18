@@ -31,7 +31,7 @@ test(
 		$result = Vfd_Uninstaller::run();
 
 		$left = kohteet( null, Vfd_Store::ALL_STATUSES );
-		assert_same( array( 'EN:Katismaan saari', 'Katismaan saari', 'UK:Katismaan saari' ), titles( $left ), 'käsin lisätty kohde in every language' );
+		assert_same( array( 'Katismaan saari', 'Katismaan saari', 'Katismaan saari' ), titles( $left ), 'käsin lisätty kohde in every language' );
 		assert_same( array( $term ), wp_get_object_terms( $manual, Vfd_Store::TAXONOMY ) );
 		assert_true( isset( $GLOBALS['wpt']['terms'][ $term ] ), 'kategoria kept' );
 		assert_same( array(), Vfd_Images::all_ours(), 'downloaded images deleted' );

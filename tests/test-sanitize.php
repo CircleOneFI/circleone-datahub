@@ -69,11 +69,15 @@ function harmful_metso(): array {
 test(
 	'puhdistus: the name of a DataHub-kohde is saved as plain text in every language version',
 	function () {
-		sync_setup( array( harmful_metso() ) );
+		sync_setup( array( harmful_metso() ), array( 'translate_names' => true ) );
 		run_sync();
 		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'fi' )->post_title );
 		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'en' )->post_title );
 		assert_same( 'UK:Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title, 'the machine translated version too' );
+
+		Vfd_Settings::update( array( 'translate_names' => false ) );
+		run_sync();
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title, 'and the name copied from the source' );
 	}
 );
 
@@ -269,7 +273,8 @@ test(
 		sync_setup( array( $product ) );
 		run_sync();
 		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'fi' )->post_title );
-		assert_same( 'EN:Hirsihuvila Metso', kohde( METSO, 'en' )->post_title, 'machine translated from Finnish instead' );
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'en' )->post_title, 'the Finnish name instead' );
+		assert_same( '1', get_post_meta( kohde( METSO, 'en' )->ID, Vfd_Store::META_MACHINE_TRANSLATED, true ), 'machine translated from Finnish' );
 	}
 );
 

@@ -120,6 +120,7 @@ wp plugin delete wp-visitfinland-datahub
 | Matkailusivu | Oletuskielen sivu, jonka alle kohteet tulevat. Muilla kielillä käytetään sen Polylang-käännöstä. |
 | Sivupuu | Näytä kohteet matkailusivun alasivuina sivulistoissa. Oletuksena päällä. |
 | Konekäännös | Käännä puuttuvat kieliversiot Polylang Pron konekäännöksellä |
+| Kohteen nimi | Käännä myös kohteen nimi. Oletuksena pois päältä: konekäännetty kieliversio saa lähdekielen nimen sellaisenaan. |
 | Merkkibudjetti | DeepL-merkkien enimmäismäärä yhtä synkronointia kohden. Oletus 50 000, 0 = rajaton. |
 
 Avaimen voi antaa myös `wp-config.php`:ssa, jolloin sitä ei tallenneta tietokantaan:
@@ -302,6 +303,7 @@ Jokainen kieliversio on oma Polylang-postauksensa, ja versiot on linkitetty Poly
 - Kielellä, jolla DataHubissa on teksti, käytetään aina DataHubin tekstiä.
 - Muut sivuston kielet konekäännetään: suomesta, tai englannista, jos suomi puuttuu. Ukrainaa ei ole DataHubissa lainkaan, joten ukrainankielinen versio on aina konekäännös.
 - Käännös uusitaan vain, kun lähdeteksti muuttuu. Tiiviste lasketaan erikseen nimelle ja kuvaukselle, joten nimen muutos ei käännä kuvausta uudelleen.
+- Nimeä ei oletuksena käännetä (ks. [Kohteen nimi](#kohteen-nimi)). Kun DataHubin nimi muuttuu, uusi nimi kopioidaan konekäännettyihin versioihin ilman käännöspyyntöä.
 - Jos DataHubiin myöhemmin tulee teksti konekäännetylle kielelle, DataHubin teksti korvaa käännöksen samassa postauksessa.
 - Sivustolla tehtyjä muutoksia konekäännöksiin ei suojata: virheet korjataan DataHubissa.
 - **Lisätietoa** kirjoitetaan suomenkieliseen versioon, ja synkronointi konekääntää sen muihin kieliversioihin, myös niihin, joilla on DataHubin oma teksti. Muutos käännetään seuraavassa synkronoinnissa, ja tyhjennetty teksti tyhjentää käännökset. Jos toimittaja kirjoittaa johonkin kieliversioon oman lisätiedon, sitä ei käännetä päälle.
@@ -310,12 +312,29 @@ Jokainen kieliversio on oma Polylang-postauksensa, ja versiot on linkitetty Poly
 
 - Kun käsin lisätty kohde julkaistaan, sen puuttuvat kieliversiot konekäännetään noin puolen minuutin kuluttua (ja viimeistään seuraavassa synkronoinnissa). Luonnoksia ei käännetä.
 - Käännös luo vain puuttuvan version. Sen jälkeen toimittaja ylläpitää versiota itse, eikä synkronointi ylikirjoita sitä.
-- Kun suomenkielinen versio muuttuu, käännetyn version muokkausnäkymä ja kohdelista näyttävät merkinnän "Suomenkielinen versio on muuttunut". **Käännä uudelleen** korvaa version nimen, kuvauksen, otteen, lisätietoa ja lisälinkkien otsikot.
+- Kun suomenkielinen versio muuttuu, käännetyn version muokkausnäkymä ja kohdelista näyttävät merkinnän "Suomenkielinen versio on muuttunut". **Käännä uudelleen** korvaa version kuvauksen, otteen, lisätietoa ja lisälinkkien otsikot. Version nimen se korvaa vain, kun asetus ”Käännä myös kohteen nimi” on päällä. Muuten toimittajan kieliversiolle antama nimi säilyy.
 - Kielestä riippumattomat kentät (yhteystiedot, osoite, linkit, kuvat) kopioidaan suomenkielisestä versiosta aina, kun se tallennetaan.
+
+### Kohteen nimi
+
+Kohteen nimeä ei oletuksena konekäännetä. Konekäännetty kieliversio saa sen version nimen, josta se käännettiin: yleensä suomenkielisen, tai englanninkielisen, jos suomi puuttuu. Useimmat nimet ovat yritysten ja paikkojen nimiä, ja ne kääntyvät väärin: ”Tuiskulan Kotikolo” muuttui muotoon ”Tuiskula’s Home Corner”, ja ukrainaksi Säkylä translitteroitiin neljällä eri tavalla.
+
+- Kielellä, jolla DataHubissa on oma nimi, käytetään aina DataHubin nimeä.
+- Kuvailevat nimet (”Säkylän uimarannat”) jäävät lähdekielelle. Käsin lisätyn kohteen kieliversion nimen voi kääntää itse version muokkausnäkymässä, eikä synkronointi koske siihen.
+- Asetus **Käännä myös kohteen nimi** palauttaa nimen käännöksen. DataHub-kohteissa muutos tulee voimaan seuraavassa synkronoinnissa kumpaankin suuntaan: nimet käännetään tai palautetaan lähdekielen nimiksi. Käsin lisätyissä kohteissa asetus koskee vain uusia kieliversioita ja **Käännä uudelleen** -toimintoa.
+
+Jos sivuston nimet on konekäännetty ennen versiota 0.4.0, ne saa palautettua kerralla:
+
+```bash
+wp vfd reset-names --dry-run
+wp vfd reset-names
+```
+
+Komento antaa jokaiselle konekäännetylle kieliversiolle sen lähdeversion nimen. Tekstit jäävät ennalleen, eikä DeepL:lle lähetetä mitään. Komento korvaa myös nimen, jonka toimittaja on korjannut konekäännettyyn versioon käsin, joten tarkista lista ensin kuivaharjoituksella.
 
 ### Mitä käännetään
 
-Käännetään nimi, kuvaus, ote, lisätietoa ja lisälinkkien otsikot. Osoitteita, puhelinnumeroita, sähköposteja ja URL-osoitteita ei lähetetä DeepL:lle. Konekäännetty versio käyttää lähdeversion slugia, joten ukrainankielinen URL pysyy luettavana (Polylang Pro sallii saman slugin eri kielillä).
+Käännetään kuvaus, ote, lisätietoa ja lisälinkkien otsikot, ja nimi vain asetuksen ollessa päällä. Osoitteita, puhelinnumeroita, sähköposteja ja URL-osoitteita ei lähetetä DeepL:lle. Konekäännetty versio käyttää lähdeversion slugia, joten ukrainankielinen URL pysyy luettavana (Polylang Pro sallii saman slugin eri kielillä).
 
 Kategoriat (käännettyinä termeinä) ja piilotus ovat samat kaikissa kieliversioissa. Lisätietoa on kielikohtainen: jokaisella kieliversiolla on oma tekstinsä.
 
@@ -371,6 +390,7 @@ wp vfd log --lines=100
 | `wp vfd status [--format=json]` | Tila, laskurit, ajastukset ja loki |
 | `wp vfd ping` | Testaa avain ja yhteys |
 | `wp vfd translate [--dry-run] [--budget=<merkit>]` | Konekäännä puuttuvat kieliversiot ilman synkronointia; kuivaharjoitus näyttää jonon |
+| `wp vfd reset-names [--dry-run]` | Palauta konekäännettyjen kieliversioiden nimet lähdeversion nimiksi; kuivaharjoitus näyttää muutokset |
 | `wp vfd log [--lines=<n>]` | Lokitiedoston loppu |
 
 ### Vakiot (wp-config.php)

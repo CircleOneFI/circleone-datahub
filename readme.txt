@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,7 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
     wp vfd status
     wp vfd ping
     wp vfd translate [--dry-run] [--budget=<merkit>]
+    wp vfd reset-names [--dry-run]
     wp vfd log [--lines=<n>]
 
 == Teemalle ==
@@ -38,6 +39,12 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.4.0 =
+* The name of a kohde is no longer machine translated. A machine translated language version gets the name of the version it was translated from, because the names of companies and places came out wrong. A name DataHub has in the language is used as before. DataHub-kohteet get their source names back in the next sync; nothing is sent to DeepL for that.
+* New setting "Käännä myös kohteen nimi" (off by default) translates names as before.
+* New command `wp vfd reset-names [--dry-run]` gives every machine translated version, käsin lisätyt kohteet included, the name of its source version.
+* "Käännä uudelleen" leaves the name of a version alone unless the setting is on.
 
 = 0.3.0 =
 * Kohteet opt in to the CircleOne Markdown-vastaukset plugin (post type support `accept-markdown`). When that plugin is active, a request whose Accept header prefers text/markdown gets a published kohde as Markdown: its name and description, followed by its fields as sections (lisätietoa, details such as kohdetyyppi, prices and group size, opening hours and their exceptions, contact details, links).

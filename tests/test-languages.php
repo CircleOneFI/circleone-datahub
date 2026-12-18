@@ -71,7 +71,7 @@ test(
 test(
 	'konekäännös: only the missing languages are translated, uk always',
 	function () {
-		sync_setup( array( fixture( METSO ), fixture( COTTAGE ), fixture( CHURCH ) ) );
+		sync_setup( array( fixture( METSO ), fixture( COTTAGE ), fixture( CHURCH ) ), array( 'translate_names' => true ) );
 		$state = run_sync();
 		assert_same( 'UK:Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title, 'uk from Finnish' );
 		assert_same( 'Villa "Metso"', kohde( METSO, 'en' )->post_title, 'DataHub en kept' );
@@ -97,7 +97,7 @@ test(
 test(
 	'konekäännös: unchanged text is not translated again, a changed field is',
 	function () {
-		$client = sync_setup( array( fixture( METSO ) ) );
+		$client = sync_setup( array( fixture( METSO ) ), array( 'translate_names' => true ) );
 		run_sync();
 		$first = count( Fake_Translator::$sent );
 		assert_true( $first > 0 );
@@ -128,7 +128,8 @@ test(
 	function () {
 		$client = sync_setup( array( fixture( CHURCH ) ) );
 		run_sync();
-		assert_same( 'EN:Säkylän kirkko', kohde( CHURCH, 'en' )->post_title );
+		assert_same( 'Säkylän kirkko', kohde( CHURCH, 'en' )->post_title );
+		assert_same( '1', get_post_meta( kohde( CHURCH, 'en' )->ID, Vfd_Store::META_MACHINE_TRANSLATED, true ) );
 		$church                          = fixture( CHURCH );
 		$church['productInformations'][] = array(
 			'language'    => 'en',
@@ -201,7 +202,7 @@ test(
 test(
 	'käsin lisätty konekäännös: the missing versions are created once',
 	function () {
-		sync_setup( array() );
+		sync_setup( array(), array( 'translate_names' => true ) );
 		$id = manual_kohde(
 			'Katismaan saari',
 			'fi',
@@ -258,7 +259,7 @@ test(
 test(
 	'käsin lisätty konekäännös: a changed Finnish version is flagged and "Käännä uudelleen" overwrites',
 	function () {
-		sync_setup( array() );
+		sync_setup( array(), array( 'translate_names' => true ) );
 		$id = manual_kohde( 'Katismaan saari' );
 		run_sync();
 		$uk = Vfd_Store::versions( $id )['uk'];
@@ -322,10 +323,158 @@ test(
 	function () {
 		$church                                   = fixture( CHURCH );
 		$church['productInformations'][0]['name'] = 'Kirkko & kahvila';
-		sync_setup( array( $church ) );
+		sync_setup( array( $church ), array( 'translate_names' => true ) );
 		run_sync();
 		assert_same( 'Kirkko &amp; kahvila', Fake_Translator::$sent[0]['text'] );
 		assert_same( 'EN:Kirkko & kahvila', kohde( CHURCH, 'en' )->post_title );
+	}
+);
+
+/* ---------------------------------------------------------------- kohteen nimi */
+
+/** @return string[] Every text sent to konekäännös. */
+function texts_sent(): array {
+	return array_map( static fn( $s ) => $s['text'], Fake_Translator::$sent );
+}
+
+test(
+	'nimi: a machine translated version of a DataHub-kohde keeps the name of its source',
+	function () {
+		sync_setup( array( fixture( METSO ), fixture( COTTAGE ), fixture( CHURCH ) ) );
+		run_sync();
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title, 'uk has the Finnish name' );
+		assert_same( 'Villa "Metso"', kohde( METSO, 'en' )->post_title, 'the name DataHub has in English' );
+		assert_same( 'Family Cottage', kohde( COTTAGE, 'fi' )->post_title, 'the English name when there is no Finnish one' );
+		assert_same( 'Family Cottage', kohde( COTTAGE, 'uk' )->post_title );
+		assert_same( 'Säkylän kirkko', kohde( CHURCH, 'en' )->post_title );
+		foreach ( array( 'Hirsihuvila Metso', 'Family Cottage', 'Säkylän kirkko' ) as $name ) {
+			assert_same( false, in_array( $name, texts_sent(), true ), "$name is not sent" );
+		}
+		assert_contains( 'UK:', kohde( METSO, 'uk' )->post_content, 'the description is still translated' );
+		assert_same( '1', get_post_meta( kohde( METSO, 'uk' )->ID, Vfd_Store::META_MACHINE_TRANSLATED, true ) );
+	}
+);
+
+test(
+	'nimi: a name changed in DataHub is copied to the machine translated versions without a request',
+	function () {
+		$client = sync_setup( array( fixture( METSO ) ) );
+		run_sync();
+		$sent             = count( Fake_Translator::$sent );
+		$client->products = array( renamed( fixture( METSO ), 'fi', 'Huvila Metso' ) );
+		run_sync();
+		assert_same( 'Huvila Metso', kohde( METSO, 'uk' )->post_title );
+		assert_same( $sent, count( Fake_Translator::$sent ), 'nothing sent' );
+		run_sync();
+		assert_same( 'Huvila Metso', kohde( METSO, 'uk' )->post_title );
+	}
+);
+
+test(
+	'nimi: the setting takes effect in the next sync of a DataHub-kohde',
+	function () {
+		sync_setup( array( fixture( METSO ) ) );
+		run_sync();
+		$sent = count( Fake_Translator::$sent );
+
+		Vfd_Settings::update( array( 'translate_names' => true ) );
+		run_sync();
+		assert_same( 'UK:Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title );
+		assert_same( array( 'Hirsihuvila Metso' ), array_slice( texts_sent(), $sent ), 'only the name is sent' );
+
+		Vfd_Settings::update( array( 'translate_names' => false ) );
+		run_sync();
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title );
+		assert_same( $sent + 1, count( Fake_Translator::$sent ), 'nothing sent to take the name back' );
+	}
+);
+
+test(
+	'nimi: the dry run does not count the name',
+	function () {
+		sync_setup( array( fixture( METSO ) ) );
+		Fake_Translator::$available = false;
+		run_sync();
+		$group   = Vfd_Store::group( METSO );
+		$missing = Vfd_Sync::missing_languages( fixture( METSO ), $group );
+		$without = Vfd_Translations::pending_datahub( fixture( METSO ), $group, $missing )['uk'];
+		Vfd_Settings::update( array( 'translate_names' => true ) );
+		$with = Vfd_Translations::pending_datahub( fixture( METSO ), $group, $missing )['uk'];
+		assert_same( mb_strlen( 'Hirsihuvila Metso' ), $with - $without );
+	}
+);
+
+test(
+	'nimi: the missing versions of a käsin lisätty kohde get the Finnish name',
+	function () {
+		sync_setup( array() );
+		$id = manual_kohde( 'Tuiskulan Kotikolo' );
+		assert_same( false, array_key_exists( 'title', Vfd_Translations::manual_texts( $id ) ), 'the name is not in the dry run either' );
+		run_sync();
+		$versions = Vfd_Store::versions( $id );
+		assert_same( 'Tuiskulan Kotikolo', get_post( $versions['en'] )->post_title );
+		assert_same( 'Tuiskulan Kotikolo', get_post( $versions['uk'] )->post_title );
+		assert_same( false, in_array( 'Tuiskulan Kotikolo', texts_sent(), true ), 'the name is not sent' );
+		assert_contains( 'UK:', get_post( $versions['uk'] )->post_content, 'the text is still translated' );
+	}
+);
+
+test(
+	'nimi: "Käännä uudelleen" leaves the name an editor gave a version',
+	function () {
+		sync_setup( array() );
+		$id = manual_kohde( 'Säkylän uimarannat' );
+		run_sync();
+		$en = Vfd_Store::versions( $id )['en'];
+		wp_update_post(
+			array(
+				'ID'         => $en,
+				'post_title' => 'Beaches in Säkylä',
+			)
+		);
+		editor_saves( $id, array(), array( 'post_content' => '<!-- wp:paragraph --><p>Uusi kuvaus</p><!-- /wp:paragraph -->' ) );
+		assert_true( Vfd_Translations::retranslate( $en, new Fake_Translator( 0 ) ) );
+		assert_same( 'Beaches in Säkylä', get_post( $en )->post_title );
+		assert_contains( 'EN:<p>Uusi kuvaus</p>', get_post( $en )->post_content );
+		assert_same( false, Vfd_Translations::source_changed( $en ) );
+	}
+);
+
+test(
+	'nimi: reset_names gives every machine translated version the name of its source',
+	function () {
+		sync_setup( array( fixture( METSO ), fixture( COTTAGE ) ), array( 'translate_names' => true ) );
+		$id = manual_kohde( 'Tuiskulan Kotikolo' );
+		run_sync();
+		$manual = Vfd_Store::versions( $id );
+		assert_same( 'UK:Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title );
+		assert_same( 'EN:Tuiskulan Kotikolo', get_post( $manual['en'] )->post_title );
+
+		$expected = array(
+			'UK:Hirsihuvila Metso'  => 'Hirsihuvila Metso',
+			'FI:Family Cottage'     => 'Family Cottage',
+			'UK:Family Cottage'     => 'Family Cottage',
+			'EN:Tuiskulan Kotikolo' => 'Tuiskulan Kotikolo',
+			'UK:Tuiskulan Kotikolo' => 'Tuiskulan Kotikolo',
+		);
+		$dry      = Vfd_Translations::reset_names( true );
+		assert_same( $expected, array_column( $dry, 'new', 'old' ) );
+		assert_same( 'UK:Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title, 'a dry run changes nothing' );
+
+		$sent = count( Fake_Translator::$sent );
+		$done = Vfd_Translations::reset_names();
+		assert_same( $expected, array_column( $done, 'new', 'old' ) );
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title );
+		assert_same( 'Villa "Metso"', kohde( METSO, 'en' )->post_title, 'a name from DataHub is left alone' );
+		assert_same( 'Family Cottage', kohde( COTTAGE, 'fi' )->post_title );
+		assert_same( 'Tuiskulan Kotikolo', get_post( $manual['en'] )->post_title );
+		assert_same( 'Tuiskulan Kotikolo', get_post( $manual['uk'] )->post_title );
+		assert_same( array(), Vfd_Translations::reset_names(), 'nothing left to change' );
+
+		Vfd_Settings::update( array( 'translate_names' => false ) );
+		run_sync();
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title );
+		assert_same( $sent, count( Fake_Translator::$sent ), 'the reset and the next sync send nothing' );
 	}
 );
 
