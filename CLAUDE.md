@@ -33,7 +33,9 @@ Companies type the DataHub values themselves, so `Vfd_Fields::text()` (one line,
 
 ## Markdown
 
-The post type supports `accept-markdown`, the opt-in of the CircleOne Markdown-vastaukset plugin (`CircleOneFI/circleone-accept-markdown`). That plugin renders `the_content`, so the Markdown of a kohde is its name and description; the ACF fields are printed by the theme and are not included.
+The post type supports `accept-markdown`, the opt-in of the CircleOne Markdown-vastaukset plugin (`CircleOneFI/circleone-accept-markdown`). That plugin renders `the_content`, so on its own the Markdown of a kohde is its name and description: the theme prints the ACF fields outside the content area. `Vfd_Markdown::append_fields()` adds them through that plugin's `accept_markdown/output` filter as sections after the description (lisätietoa, details, opening hours with their exceptions, contact details, links), with headings and labels from `Vfd_Markdown::LABELS` in the language of the kohde (fi, en, uk, otherwise en).
+
+Rules: an empty field or section is left out. Every field value goes through `text()` (one line, Markdown and HTML characters escaped) and every address through `link()` (http and https only), so a value is never read as Markdown. Repeater rows are read with `sub()`, because ACF returns raw rows keyed by field key while the sync writes them keyed by name. The seam is the filter: tests call `markdown_of()` and read a section with `markdown_section()` (`tests/fixtures.php`).
 
 ## Updates and releases
 

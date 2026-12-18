@@ -1091,6 +1091,7 @@ require_once __DIR__ . '/../includes/class-vfd-uninstaller.php';
 require_once __DIR__ . '/../includes/class-vfd-admin.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/class-vfd-updater.php';
+require_once __DIR__ . '/../includes/class-vfd-markdown.php';
 require_once __DIR__ . '/fakes.php';
 require_once __DIR__ . '/fixtures.php';
 

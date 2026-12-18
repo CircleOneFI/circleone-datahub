@@ -183,3 +183,23 @@ function editor_saves( int $post_id, array $fields = array(), array $post = arra
 	do_action( 'save_post', $post_id, get_post( $post_id ), true );
 	remove_action( 'save_post', $acf_form, 10 );
 }
+
+/** The Markdown CircleOne Markdown-vastaukset would serve for a kohde: its own Markdown through the output filter. */
+function markdown_of( WP_Post|int $post, string $markdown = "# Otsikko\n\nKuvaus\n" ): string {
+	// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hook belongs to CircleOne Markdown-vastaukset, which names it with a slash
+	return (string) apply_filters( 'accept_markdown/output', $markdown, get_post( $post ) );
+}
+
+/** @return string[] The list items under a heading of the Markdown, without the list marker. */
+function markdown_section( string $markdown, string $heading ): array {
+	$items = array();
+	$found = false;
+	foreach ( explode( "\n", $markdown ) as $line ) {
+		if ( preg_match( '/^#{1,6} (.*)$/', $line, $m ) ) {
+			$found = $m[1] === $heading;
+		} elseif ( $found && str_starts_with( $line, '- ' ) ) {
+			$items[] = substr( $line, 2 );
+		}
+	}
+	return $items;
+}

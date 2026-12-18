@@ -170,6 +170,37 @@ add_filter( 'vfd_machine_translation_notice', '__return_empty_string' );
 
 Metakenttä `vfd_machine_translated` (`1`) kertoo pohjalle, että teksti on konekäännetty.
 
+### Kohde Markdownina
+
+Kun [CircleOne Markdown-vastaukset](https://github.com/CircleOneFI/circleone-accept-markdown) on käytössä, julkaistu kohde palautetaan Markdownina pyynnölle, jonka `Accept`-otsake suosii muotoa `text/markdown`. Tekoälyagentti saa näin kohteen tiedot ilman sivun HTML-rakennetta.
+
+Markdownissa on kohteen nimi ja kuvaus. Niiden jälkeen tulevat kentät osioina. Lisäosa lisää ne itse, koska teema tulostaa kentät sisältöalueen ulkopuolelle eikä Markdown-lisäosa näe niitä.
+
+| Osio | Sisältö |
+|---|---|
+| Lisätietoa | Kentän `vfd_extra_info` teksti kappaleineen, luetteloineen ja linkkeineen |
+| Tiedot | Kohdetyyppi, kategoriat, hinnat, kesto, ryhmäkoko, saatavuus kuukausina, palvelukielet, esteettömyys, sertifikaatit |
+| Aukioloajat | Viikonpäivät, joilla on sama aukiolo, yhdistetään: ”maanantai–perjantai: 09:00–17:00”. Poikkeusaukiolot ovat omana alaosionaan. |
+| Yhteystiedot | Yritys, puhelin, sähköposti, osoite, koordinaatit |
+| Linkit | Verkkosivu, verkkokauppa tai varaus, yrityksen verkkosivu, some-linkit, videot, lisälinkit |
+
+Tyhjä kenttä ja tyhjä osio jäävät pois. Otsikot ja nimikkeet ovat kohteen kielellä: suomeksi, englanniksi tai ukrainaksi, muilla kielillä englanniksi. Päivämäärät ovat muodossa `2026-12-24` ja kellonajat muodossa `09:00`. Galleria, DataHubin tagit ja sertifikaattien kuvaukset eivät ole mukana.
+
+Kenttien arvot kirjoitetaan aina tekstinä. Markdownin ja HTML:n erikoismerkit suojataan, ja osoitteesta tulee linkki vain, kun se on http- tai https-osoite.
+
+Kentät saa pois Markdownista tai koko Markdown-tuen pois kohteilta. Käytä riviä, jonka tarvitset:
+
+```php
+add_action(
+	'init',
+	function () {
+		remove_filter( 'accept_markdown/output', array( 'Vfd_Markdown', 'append_fields' ) ); // vain nimi ja kuvaus
+		remove_post_type_support( 'vfd_product', 'accept-markdown' );                        // ei Markdownia kohteille
+	},
+	20
+);
+```
+
 ### Navigaatio ja murupolku
 
 Page List -lohko, `wp_list_pages()` ja esivanhempia seuraavat murupolut näyttävät kohteet matkailusivun alasivuina ilman lisätyötä. Avoinna oleva kohde saa luokan `current_page_item` tai `current-menu-item` ja `aria-current="page"`. Omaa navigaatiolohkoa varten:
@@ -359,7 +390,8 @@ wp vfd log --lines=100
 | `vfd_sync_finished` | toiminto | Onnistuneen synkronoinnin lopussa, argumenttina ajon tila |
 | `vfd_machine_translation_notice` | suodatin | Konekäännösmerkinnän HTML, argumentteina merkintä ja kohde |
 | `vfd_log_file` | suodatin | Lokitiedoston polku |
-| `accept-markdown` | sisältötyypin tuki | Kohteet ovat mukana [CircleOne Markdown-vastaukset](https://github.com/CircleOneFI/circleone-accept-markdown) -lisäosassa: kun se on käytössä, julkaistu kohde palautetaan Markdownina pyynnölle, jonka `Accept`-otsake suosii muotoa `text/markdown`. Markdownissa ovat kohteen nimi ja kuvaus, eivät kentät. Tuen saa pois komennolla `remove_post_type_support( 'vfd_product', 'accept-markdown' )`. |
+| `accept-markdown` | sisältötyypin tuki | Kohteet ovat mukana CircleOne Markdown-vastaukset -lisäosassa, katso [Kohde Markdownina](#kohde-markdownina) |
+| `Vfd_Markdown::append_fields` | suodattimen `accept_markdown/output` käsittelijä | Lisää kohteen kentät Markdowniin kuvauksen jälkeen |
 
 ### Sisältötyyppi ja taksonomia
 
@@ -457,6 +489,7 @@ includes/
   class-vfd-admin.php         asetukset, tilasivu, ilmoitukset
   class-vfd-cli.php           wp vfd
   class-vfd-updater.php       päivitykset GitHub-julkaisuista
+  class-vfd-markdown.php      kohteen kentät Markdownina
 tests/                        testit, muistinvarainen WordPress, fixturet
 docs/adr/                     arkkitehtuuripäätökset
 ```

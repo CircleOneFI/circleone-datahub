@@ -106,6 +106,7 @@ function sync_setup( array $products, array $settings = array(), bool $polylang 
 	Vfd_Tree::flush_cache();
 	add_filter( 'post_type_link', array( 'Vfd_Travel_Page', 'filter_link' ) );
 	Vfd_Editor::register();
+	Vfd_Markdown::register();
 	Vfd_Fields::register(); // as on acf/include_fields: field keys are known to ACF
 	Vfd_Settings::update(
 		array_merge(

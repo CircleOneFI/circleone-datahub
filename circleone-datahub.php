@@ -57,6 +57,7 @@ require_once VFD_DIR . '/includes/class-vfd-editor.php';
 require_once VFD_DIR . '/includes/class-vfd-admin.php';
 require_once VFD_DIR . '/includes/functions.php';
 require_once VFD_DIR . '/includes/class-vfd-updater.php';
+require_once VFD_DIR . '/includes/class-vfd-markdown.php';
 
 // Updates come from the releases of the public GitHub repository, without a token.
 ( new Vfd_Updater( __FILE__, 'CircleOneFI/circleone-datahub' ) )->register();
@@ -84,6 +85,7 @@ function vfd_boot(): void {
 	add_filter( 'pll_get_taxonomies', array( 'Vfd_Store', 'polylang_taxonomies' ), 10, 2 );
 	Vfd_Tree::register();
 	Vfd_Translations::register();
+	Vfd_Markdown::register();
 	Vfd_Editor::register();
 	Vfd_Admin::register();
 

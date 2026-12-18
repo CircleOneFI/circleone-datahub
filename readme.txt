@@ -40,7 +40,8 @@ Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 == Changelog ==
 
 = 0.3.0 =
-* Kohteet opt in to the CircleOne Markdown-vastaukset plugin (post type support `accept-markdown`). When that plugin is active, a request whose Accept header prefers text/markdown gets a published kohde as Markdown: its name and description. The fields outside the description (contact details, opening hours, prices) are not part of the Markdown.
+* Kohteet opt in to the CircleOne Markdown-vastaukset plugin (post type support `accept-markdown`). When that plugin is active, a request whose Accept header prefers text/markdown gets a published kohde as Markdown: its name and description, followed by its fields as sections (lisätietoa, details such as kohdetyyppi, prices and group size, opening hours and their exceptions, contact details, links).
+* Headings and labels of the fields are in the language of the kohde: Finnish, English or Ukrainian, English for other languages. Field values are escaped so that they are read as text, and only http and https addresses become links.
 
 = 0.2.1 =
 * Security: saving one language version of a kohde changes the other versions (piilotus, kategoriat, shared fields) only when the user may edit them. Until now a user who could edit one version could hide or change a version of another user.
