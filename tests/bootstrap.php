@@ -519,7 +519,11 @@ function get_post_status( $post ) {
 	return $p ? $p->post_status : false;
 }
 function register_post_type( $post_type, $args = array() ) {
+	$GLOBALS['wpt']['post_types'][ $post_type ] = $args;
 	return new stdClass();
+}
+function post_type_supports( $post_type, $feature ) {
+	return in_array( $feature, (array) ( $GLOBALS['wpt']['post_types'][ $post_type ]['supports'] ?? array() ), true );
 }
 function register_taxonomy( $taxonomy, $object_type, $args = array() ) {
 	return true;

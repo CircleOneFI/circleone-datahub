@@ -265,3 +265,14 @@ test(
 		assert_same( array( $en ), wp_get_object_terms( $en_id, Vfd_Store::TAXONOMY ) );
 	}
 );
+
+/* ---------------------------------------------------------------- Markdown */
+
+test(
+	'markdown: kohteet opt in to CircleOne Markdown-vastaukset, which serves a kohde as Markdown to a request that asks for it',
+	function () {
+		sync_setup( array() );
+		Vfd_Store::register();
+		assert_same( true, post_type_supports( Vfd_Store::POST_TYPE, 'accept-markdown' ) );
+	}
+);

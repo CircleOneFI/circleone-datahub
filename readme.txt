@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.2.1
+Stable tag: 0.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,9 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.3.0 =
+* Kohteet opt in to the CircleOne Markdown-vastaukset plugin (post type support `accept-markdown`). When that plugin is active, a request whose Accept header prefers text/markdown gets a published kohde as Markdown: its name and description. The fields outside the description (contact details, opening hours, prices) are not part of the Markdown.
 
 = 0.2.1 =
 * Security: saving one language version of a kohde changes the other versions (piilotus, kategoriat, shared fields) only when the user may edit them. Until now a user who could edit one version could hide or change a version of another user.

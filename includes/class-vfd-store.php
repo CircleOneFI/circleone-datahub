@@ -71,7 +71,7 @@ final class Vfd_Store {
 				'rest_base'       => 'vfd-products',
 				'menu_icon'       => 'dashicons-location-alt',
 				'menu_position'   => 21,
-				'supports'        => array( 'title', 'editor', 'thumbnail', 'excerpt', 'custom-fields' ),
+				'supports'        => array( 'title', 'editor', 'thumbnail', 'excerpt', 'custom-fields', 'accept-markdown' ), // accept-markdown: CircleOne Markdown-vastaukset may serve a kohde as Markdown
 				'capability_type' => 'post',
 				'map_meta_cap'    => true,
 				'rewrite'         => false, // Vfd_Travel_Page puts kohteet under the matkailusivu (ADR-0003)

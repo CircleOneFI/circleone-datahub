@@ -31,6 +31,10 @@ Companies type the DataHub values themselves, so `Vfd_Fields::text()` (one line,
 
 `Vfd_Store::after_editor_save()` copies piilotus, kategoriat and a käsin lisätty kohde's shared fields to the other language versions. A logged-in user changes only the versions they have `edit_post` for, and lifting piilotus restores a public status only with `publish_post`; without it the kohde becomes `pending`. No user (cron, WP-CLI without `--user`) means the site itself and is not limited. `tests/test-permissions.php` covers this with `log_in( $role )` and `written_by()`.
 
+## Markdown
+
+The post type supports `accept-markdown`, the opt-in of the CircleOne Markdown-vastaukset plugin (`CircleOneFI/circleone-accept-markdown`). That plugin renders `the_content`, so the Markdown of a kohde is its name and description; the ACF fields are printed by the theme and are not included.
+
 ## Updates and releases
 
 `Vfd_Updater` answers WordPress's update check (`update_plugins_github.com`, matched through the `Update URI` header) with the latest release of the public repo `CircleOneFI/circleone-datahub`; no token, one hour cache, cleared by "Check again". Its seam is `check()`, `details()` and `forget()`, tested with queued `wp_remote_get()` responses (`$GLOBALS['vfd_test_http']`). A release is a pushed tag `vX.Y.Z`: `.github/workflows/release.yml` refuses a tag that differs from any of the four version numbers (plugin header, `VFD_VERSION`, `readme.txt` stable tag, `package.json`), runs the tests, builds `circleone-datahub.zip` with `bin/build-zip.sh` (`git archive`; development files are `export-ignore` in `.gitattributes`) and takes the release notes from the `readme.txt` changelog. `ci.yml` runs the tests on PHP 8.4 and 8.5, `composer lint` and the zip build. The plugin ships no third-party code, so there is no SBOM.

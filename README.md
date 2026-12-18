@@ -359,6 +359,7 @@ wp vfd log --lines=100
 | `vfd_sync_finished` | toiminto | Onnistuneen synkronoinnin lopussa, argumenttina ajon tila |
 | `vfd_machine_translation_notice` | suodatin | Konekäännösmerkinnän HTML, argumentteina merkintä ja kohde |
 | `vfd_log_file` | suodatin | Lokitiedoston polku |
+| `accept-markdown` | sisältötyypin tuki | Kohteet ovat mukana [CircleOne Markdown-vastaukset](https://github.com/CircleOneFI/circleone-accept-markdown) -lisäosassa: kun se on käytössä, julkaistu kohde palautetaan Markdownina pyynnölle, jonka `Accept`-otsake suosii muotoa `text/markdown`. Markdownissa ovat kohteen nimi ja kuvaus, eivät kentät. Tuen saa pois komennolla `remove_post_type_support( 'vfd_product', 'accept-markdown' )`. |
 
 ### Sisältötyyppi ja taksonomia
 

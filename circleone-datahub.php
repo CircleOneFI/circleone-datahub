@@ -4,7 +4,7 @@
  * Plugin Name:       CircleOne DataHub-matkailukohteet
  * Plugin URI:        https://github.com/CircleOneFI/circleone-datahub
  * Description:       Tuo kunnan matkailukohteet Visit Finland DataHubista sivustolle, sallii käsin lisätyt kohteet ja näyttää kohteet matkailusivun alasivuina.
- * Version:           0.2.1
+ * Version:           0.3.0
  * Requires at least: 7.2
  * Requires PHP:      8.4
  * Author:            CircleOne
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'VFD_VERSION', '0.2.1' );
+define( 'VFD_VERSION', '0.3.0' );
 define( 'VFD_FILE', __FILE__ );
 define( 'VFD_DIR', __DIR__ );
 
