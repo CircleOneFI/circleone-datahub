@@ -26,6 +26,7 @@ final class Vfd_Lang {
 	public static function register(): void {
 		add_filter( 'pll_acf_default_translation_setting', array( self::class, 'acf_translation_setting' ), 10, 2 );
 		add_filter( 'pll_copy_post_metas', array( self::class, 'copied_metas' ) );
+		add_filter( 'circleone_polylang_retranslate_supports_post_type', array( self::class, 'retranslate_supports' ), 10, 2 );
 	}
 
 	/**
@@ -42,6 +43,17 @@ final class Vfd_Lang {
 	/** The konekäännös flag belongs to one language version: Polylang must not copy it to the others. */
 	public static function copied_metas( mixed $keys ): mixed {
 		return is_array( $keys ) ? array_values( array_diff( $keys, array( Vfd_Store::META_MACHINE_TRANSLATED ) ) ) : $keys;
+	}
+
+	/**
+	 * CircleOne Polylang-uudelleenkäännös translates a page again straight
+	 * through Polylang. For a kohde that would go past the plugin's own rules
+	 * (names kept, DataHub's own language versions first, contact details
+	 * never sent) and the next sync could replace the result, so kohteet are
+	 * left out. A changed käsin lisätty kohde has its own "Käännä uudelleen".
+	 */
+	public static function retranslate_supports( mixed $supported, mixed $post_type = '' ): mixed {
+		return Vfd_Store::POST_TYPE === $post_type ? false : $supported;
 	}
 
 	public static function is_multilingual(): bool {

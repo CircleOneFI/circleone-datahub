@@ -295,6 +295,10 @@ Ilman mediatukea kaikki kieliversiot käyttävät samaa kuvariviä kuten ennenki
 
 Polylangin asetus **Synkronointi > Mukautetut kentät** ei koske kohteiden kenttiä. Lisäosa kopioi yhteiset kentät kieliversioiden välillä itse, ja osa kentistä on kielikohtaisia (DataHub-kohteen verkkosivu- ja verkkokauppalinkki), joten Polylangin synkronointi sotkisi ne. Lisäosa kertoo Polylang Prolle, että kohteen kentät kopioidaan vain kerran, ja estää konekäännösmerkinnän `vfd_machine_translated` kopioitumisen kieliversiosta toiseen. **Artikkelikuva**-synkronointi voi olla päällä: se tekee saman kuin lisäosa.
 
+#### CircleOne Polylang-uudelleenkäännös
+
+Jos sivustolla on lisäosa [CircleOne Polylang-uudelleenkäännös](https://github.com/CircleOneFI/circleone-polylang-retranslate), sen Uudelleenkäännä-osio ei näy kohteiden muokkausnäkymässä. Se kääntäisi kohteen suoraan Polylangilla ja ohittaisi tämän lisäosan käännössäännöt: nimeä ei käännetä, DataHubin oma kieliversio voittaa, eikä yhteystietoja lähetetä DeepL:lle. Lisäksi seuraava synkronointi voisi korvata tuloksen. Rajaus vaatii uudelleenkäännöslisäosan version 2.2.0 tai uudemman. Käsin lisätyn kohteen muuttuneet käännökset päivitetään tämän lisäosan omalla **Käännä uudelleen** -toiminnolla.
+
 ## Synkronointi
 
 ### Tilat

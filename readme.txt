@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.0
+Stable tag: 0.6.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.1 =
+* Kohteet are left out of CircleOne Polylang-uudelleenkäännös (version 2.2.0 or newer). Its "Re-translate" section translated a kohde straight through Polylang, past the plugin's own rules: names that are not translated, DataHub's own language versions and contact details that are never sent. A changed käsin lisätty kohde is still translated again with the plugin's own "Käännä uudelleen".
 
 = 0.6.0 =
 * An alt text written on the site wins over DataHub. The plugin keeps the alt text DataHub last gave in the meta `_vfd_alt` and writes the alt text of an image only when it is empty or still that value. Until now every sync replaced the alt text of a DataHub image with the one from DataHub.

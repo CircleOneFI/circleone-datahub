@@ -338,6 +338,17 @@ test(
 	}
 );
 
+test(
+	'polylang: kohteet are left out of the re-translate plugin, which would go past the kohde rules',
+	function () {
+		sync_setup( array() );
+		$supports = static fn( string $post_type ) => apply_filters( 'circleone_polylang_retranslate_supports_post_type', true, $post_type );
+
+		assert_same( false, $supports( Vfd_Store::POST_TYPE ) );
+		assert_same( true, $supports( 'page' ), 'other post types are not touched' );
+	}
+);
+
 /* ---------------------------------------------------------------- alt-tekstit: paikallinen voittaa */
 
 /** SUP with another alt text on its cover photo, changed in DataHub now. */
