@@ -1,0 +1,162 @@
+<?php
+/**
+ * Fixtures from real DataHub responses (fetched 2026-11-02): the five
+ * products of Säkylä (cityCode 783) and Harjureitti, whose postal code
+ * belongs to Huittinen (102).
+ */
+
+declare(strict_types=1);
+
+const SUP     = '2035f433-1e6c-4a61-9350-6654f25aaba4'; // experience, fi + en, duration 1 h, 1-8 persons
+const METSO   = '2d0f8081-237c-46cd-9244-de58bf6b7682'; // accommodation, fi + en, webshop
+const FISHING = '6c5d74e6-7838-4c87-9622-4ee7163505f9'; // experience, en + fi, cover photo second
+const COTTAGE = 'c6900dcc-0ae7-436b-9dc7-18c086a118b2'; // accommodation, en only, video
+const CHURCH  = 'ef77d7bb-4deb-457c-9b41-255d845f48b4'; // attraction, fi only, accessible
+const HARJU   = '98fe6ef7-57df-43ba-ba54-94792e524129'; // attraction, Huittinen
+
+/** @return array[] */
+function sakyla_products(): array {
+	static $products = null;
+	$products      ??= json_decode( (string) file_get_contents( __DIR__ . '/fixtures/sakyla-783.json' ), true );
+	return $products;
+}
+
+function harjureitti(): array {
+	return json_decode( (string) file_get_contents( __DIR__ . '/fixtures/harjureitti.json' ), true );
+}
+
+function fixture( string $id ): array {
+	foreach ( array_merge( sakyla_products(), array( harjureitti() ) ) as $p ) {
+		if ( $p['id'] === $id ) {
+			return $p;
+		}
+	}
+	throw new RuntimeException( 'No fixture ' . $id );
+}
+
+/** A product changed in DataHub now: a new name in one language. */
+function renamed( array $product, string $lang, string $name ): array {
+	foreach ( $product['productInformations'] as &$info ) {
+		if ( $info['language'] === $lang ) {
+			$info['name'] = $name;
+		}
+	}
+	$product['updatedAt'] = gmdate( 'Y-m-d\TH:i:s+00:00', time() + 60 );
+	return $product;
+}
+
+function an_event(): array {
+	$event                                   = fixture( CHURCH );
+	$event['id']                             = '11111111-2222-3333-4444-555555555555';
+	$event['type']                           = 'event';
+	$event['productInformations'][0]['name'] = 'Kirkkokonsertti';
+	return $event;
+}
+
+/* ------------------------------------------------------------ site helpers */
+
+/** @return WP_Post[] Kohteet of a language (default: every language), any status but trash. */
+function kohteet( ?string $lang = null, array $statuses = array( 'publish', 'draft', 'pending', 'private', 'future' ) ): array {
+	$out = array();
+	foreach ( $GLOBALS['wpt']['posts'] as $p ) {
+		if ( $p->post_type === Vfd_Store::POST_TYPE && in_array( $p->post_status, $statuses, true ) && ( $lang === null || Vfd_Lang::of_post( $p->ID ) === $lang ) ) {
+			$out[] = $p;
+		}
+	}
+	return $out;
+}
+
+/** @return string[] Sorted titles of kohteet. */
+function titles( array $posts ): array {
+	$t = array_map( static fn( $p ) => $p->post_title, $posts );
+	sort( $t );
+	return $t;
+}
+
+function kohde( string $datahub_id, string $lang = 'fi' ): ?WP_Post {
+	$id = Vfd_Store::group( $datahub_id )[ $lang ] ?? 0;
+	return $id ? get_post( $id ) : null;
+}
+
+function field( WP_Post|int $post, string $name ): mixed {
+	return Vfd_Fields::get( is_object( $post ) ? $post->ID : $post, $name );
+}
+
+/** A käsin lisätty kohde as an editor would save it. */
+function manual_kohde( string $title, string $lang = 'fi', array $fields = array(), string $content = '<!-- wp:paragraph --><p>Kuvaus</p><!-- /wp:paragraph -->' ): int {
+	$id = wp_insert_post(
+		array(
+			'post_type'    => Vfd_Store::POST_TYPE,
+			'post_status'  => 'publish',
+			'post_title'   => $title,
+			'post_content' => $content,
+		)
+	);
+	pll_set_post_language( $id, $lang );
+	update_field( Vfd_Fields::key( Vfd_Fields::SOURCE ), Vfd_Source::Manual->value, $id );
+	foreach ( $fields as $name => $value ) {
+		update_field( Vfd_Fields::key( $name ), $value, $id );
+	}
+	return $id;
+}
+
+/** Kulttuuri ja vapaa-aika > Matkailu in fi, en and uk, set as the matkailusivu. */
+function travel_pages(): array {
+	$pages = array();
+	$names = array(
+		'fi' => array( 'Kulttuuri ja vapaa-aika', 'Matkailu' ),
+		'en' => array( 'Culture and leisure', 'Tourism' ),
+		'uk' => array( 'Kultura', 'Turyzm' ),
+	);
+	foreach ( $names as $lang => [$section, $travel] ) {
+		$s = wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => $section,
+			)
+		);
+		$t = wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => $travel,
+				'post_parent' => $s,
+			)
+		);
+		pll_set_post_language( $s, $lang );
+		pll_set_post_language( $t, $lang );
+		$pages[ $lang ] = array(
+			'section' => $s,
+			'travel'  => $t,
+		);
+	}
+	pll_save_post_translations( array_map( static fn( $p ) => $p['section'], $pages ) );
+	pll_save_post_translations( array_map( static fn( $p ) => $p['travel'], $pages ) );
+	Vfd_Settings::update( array( 'travel_page' => $pages['fi']['travel'] ) );
+	Vfd_Travel_Page::refresh_paths();
+	return $pages;
+}
+
+/**
+ * The editor saves a kohde in wp-admin with some fields changed, in WordPress's
+ * order: core writes the post and fires save_post_{$post_type}, then save_post,
+ * where ACF writes the form's fields at priority 10 (ACF_Form_Post::save_post()).
+ */
+function editor_saves( int $post_id, array $fields = array(), array $post = array() ): void {
+	if ( $post ) {
+		wp_update_post( array( 'ID' => $post_id ) + $post );
+	}
+	$acf_form = static function ( int $id ) use ( $post_id, $fields ): void {
+		if ( $id !== $post_id ) {
+			return;
+		}
+		foreach ( $fields as $name => $value ) {
+			update_field( Vfd_Fields::key( $name ), $value, $post_id );
+		}
+	};
+	add_action( 'save_post', $acf_form, 10 );
+	do_action( 'save_post_' . get_post_type( $post_id ), $post_id, get_post( $post_id ), true );
+	do_action( 'save_post', $post_id, get_post( $post_id ), true );
+	remove_action( 'save_post', $acf_form, 10 );
+}

@@ -1,0 +1,542 @@
+# CircleOne DataHub-matkailukohteet
+
+WordPress-lisäosa, joka tuo yhden kunnan matkailukohteet Visit Finland DataHubista kunnan sivustolle. Jokainen kohde saa oman sivunsa matkailusivun alle, ja kohteet näkyvät osionavigaatiossa ja murupolussa matkailusivun alasivuina. Toimittaja voi lisätä käsin kohteet, joita DataHubissa ei ole. Kohteet näytetään suomeksi, englanniksi ja ukrainaksi: puuttuvat kieliversiot konekäännetään Polylang Pron DeepL-palvelulla.
+
+Lisäosa on kehitetty Säkylän kunnalle (kuntakoodi 783) ja on yleiskäyttöinen: kunta valitaan asetuksista. Lisäosa ei tee lohkoja. Matkailusivu, suodatus ja kohdesivun ulkoasu rakennetaan Gutenbergillä tai GenerateBlocksilla kohteen kentistä.
+
+## Sisällys
+
+- [Yleiskuva](#yleiskuva)
+- [Vaatimukset](#vaatimukset)
+- [Käyttöönotto](#käyttöönotto)
+- [Sivujen rakentaminen](#sivujen-rakentaminen)
+- [Kohteet](#kohteet)
+- [Synkronointi](#synkronointi)
+- [Kielet ja konekäännös](#kielet-ja-konekäännös)
+- [Matkailusivu, URL:t ja sivupuu](#matkailusivu-urlt-ja-sivupuu)
+- [Ylläpito ja valvonta](#ylläpito-ja-valvonta)
+- [Viite](#viite)
+- [Kehitys](#kehitys)
+- [Vianetsintä](#vianetsintä)
+- [Poisto](#poisto)
+- [Lisenssi](#lisenssi)
+
+## Yleiskuva
+
+Sivun lataus ei kutsu DataHubia. Synkronointi hakee kohteet ja kuvat tietokantaan ja mediakirjastoon, joten sivusto toimii, vaikka DataHub ei vastaisi.
+
+```mermaid
+flowchart LR
+    DH[("Visit Finland DataHub<br>GraphQL<br>api.businessfinland.fi")]
+    DeepL[("DeepL<br>Polylang Pron kautta")]
+
+    subgraph WP["WordPress"]
+        Cron["WP-Cron<br>2x/vrk muutossynkronointi<br>1x/vko täysi"]
+        Sync["Vfd_Sync<br>tilakone"]
+        Store[("Kohteet<br>vfd_product<br>ACF-kentät")]
+        Media[("Mediakirjasto")]
+        Tr["Konekäännös"]
+        Tree["Sivupuu<br>get_pages"]
+        Pages["Matkailusivu ja kohdesivut<br>Gutenberg / GenerateBlocks"]
+        Editor["Toimittaja<br>käsin lisätyt kohteet,<br>kategoriat, piilotus"]
+    end
+
+    Cron --> Sync
+    Sync -- "ocp-apim-subscription-key" --> DH
+    Sync --> Store
+    Sync --> Media
+    Sync --> Tr --> DeepL
+    Tr --> Store
+    Editor --> Store
+    Store --> Tree --> Pages
+    Store --> Pages
+```
+
+Keskeiset käsitteet (tarkemmin [GLOSSARY.md](GLOSSARY.md), päätökset [docs/adr](docs/adr)):
+
+| Termi | DataHubin nimi | Merkitys |
+|---|---|---|
+| Kohde | `Product` | Majoitus, nähtävyys, elämys, ravintola tai muu kokonaisuus, joka näytetään omana sivunaan |
+| DataHub-kohde | | Kohde, jonka tiedot tulevat DataHubista ja päivittyvät synkronoinnissa |
+| Käsin lisätty kohde | | Kohde, jota ei ole DataHubissa ja jonka toimittaja ylläpitää sivustolla |
+| Kohdetyyppi | `type` | DataHubin luokitus: accommodation, attraction, experience, restaurant, shop, rental_service, venue, transportation. Tapahtumia (`event`) ei tuoda. |
+| DataHub-kenttä | | DataHubista tuleva tieto, jota ei muokata sivustolla |
+| Paikallinen kenttä | | Sivuston oma tieto, johon synkronointi ei koske: kategoriat, lisätietoa, piilotus (DataHub-kohteen lisätietoa konekäännetään suomesta muihin kieliversioihin) |
+| Kategoria | | Sivuston oma luokittelu matkailusivun suodatusta varten |
+| Matkailusivu | | Sivu, jonka alasivuina kohteet näkyvät. Jokaisella kielellä oma. |
+| Täysi synkronointi | | Hakee kaikki kohteet ja tunnistaa poistuneet |
+| Muutossynkronointi | | Hakee vain edellisen onnistuneen ajon jälkeen muuttuneet |
+
+## Vaatimukset
+
+| Vaatimus | Versio tai huomio |
+|---|---|
+| WordPress | 7.2 tai uudempi |
+| PHP | 8.4 tai uudempi (testattu myös 8.5) |
+| Advanced Custom Fields Pro | Pakollinen. Ilman sitä lisäosa näyttää vain ilmoituksen. |
+| Polylang Pro | Valinnainen. Ilman sitä lisäosa toimii yhdellä kielellä eikä käännä mitään. Konekäännös vaatii Polylang Pron konekäännöspalvelun (DeepL-avain). |
+| DataHub-avain | Business Finlandin DataHub-tilauksen avain |
+| WP-Cron | Ajastettu synkronointi käyttää WP-Cronia. Tuotannossa kannattaa ajaa cron palvelimen ajastuksesta. |
+| Teema | Kohdesivun ja navigaation rakentaminen editorissa vaatii teeman, jonka pohjia voi muokata lohkoilla (blokkiteema tai esimerkiksi GeneratePressin Elements). |
+
+## Käyttöönotto
+
+### 1. Hanki API-avain
+
+Rekisteröidy Visit Finland DataHubin rajapinnan käyttäjäksi ja tilaa avain Business Finlandin API-portaalista. Lisäosa käyttää GraphQL-rajapintaa osoitteessa `https://api.businessfinland.fi/traveldatahub` otsakkeella `ocp-apim-subscription-key`.
+
+### 2. Asenna ja aktivoi
+
+Asenna ACF Pro ja tarvittaessa Polylang Pro. Lataa `circleone-datahub.zip` [uusimmasta julkaisusta](https://github.com/CircleOneFI/circleone-datahub/releases/latest), asenna se kohdasta Lisäosat > Lisää lisäosa > Lataa lisäosa ja aktivoi se. Aktivointi ajastaa synkronoinnit.
+
+Jatkossa uudet versiot näkyvät WordPressin päivityksissä. Tarkistus kysyy GitHubilta uusinta julkaisua enintään kerran tunnissa, ja ”Tarkista uudelleen” kysyy heti. Repo on julkinen, joten lisäosa ei tarvitse eikä sisällä tunnistetta.
+
+#### Siirtyminen versiosta 0.1.0
+
+Versio 0.1.0 oli nimellä Visit Finland DataHub kansiossa `wp-visitfinland-datahub`. Uusi versio asentuu sen rinnalle uutena lisäosana. Asetukset, kohteet ja ajastukset säilyvät, koska sisäiset nimet (`vfd_`) eivät muuttuneet.
+
+1. Poista vanha lisäosa käytöstä.
+2. Asenna ja aktivoi tämä lisäosa.
+3. Poista vanhan lisäosan kansio WP-CLI:llä tai tiedostoina:
+
+```bash
+wp plugin delete wp-visitfinland-datahub
+```
+
+Älä poista vanhaa lisäosaa hallintapaneelin Poista-linkillä. Linkki ajaa vanhan lisäosan poistorutiinin (`uninstall.php`), joka poistaa DataHub-kohteet, niiden kuvat ja asetukset. `wp plugin delete` poistaa vain tiedostot.
+
+### 3. Määritä asetukset
+
+**Matkailukohteet > Asetukset** (vaatii `manage_options`):
+
+| Asetus | Selitys |
+|---|---|
+| API-avain | Testataan tallennettaessa. Hylätty avain jää tallentamatta. Tallennettua avainta ei näytetä lomakkeella. |
+| Kuntakoodi | Tilastokeskuksen kuntakoodi, esimerkiksi `783`. Tuodaan kohteet, joiden osoitteen postinumeroalue kuuluu kuntaan. |
+| Tuo aina | DataHubin tuote-id:t, jotka tuodaan kunnasta riippumatta. Esimerkiksi Harjureitti (`98fe6ef7-57df-43ba-ba54-94792e524129`) on merkitty Huittisten postinumerolle. |
+| Älä tuo | Tuote-id:t, joita ei koskaan tuoda. Jo tuotu kohde piilotetaan kuin poistunut kohde. |
+| Automaattinen synkronointi | Muutossynkronointi kahdesti päivässä ja täysi synkronointi viikoittain |
+| Ilmoitukset | Sähköposti epäonnistumisesta ja toipumisesta. Tyhjä = sivuston ylläpitäjän osoite. |
+| Matkailusivu | Oletuskielen sivu, jonka alle kohteet tulevat. Muilla kielillä käytetään sen Polylang-käännöstä. |
+| Sivupuu | Näytä kohteet matkailusivun alasivuina sivulistoissa. Oletuksena päällä. |
+| Konekäännös | Käännä puuttuvat kieliversiot Polylang Pron konekäännöksellä |
+| Merkkibudjetti | DeepL-merkkien enimmäismäärä yhtä synkronointia kohden. Oletus 50 000, 0 = rajaton. |
+
+Avaimen voi antaa myös `wp-config.php`:ssa, jolloin sitä ei tallenneta tietokantaan:
+
+```php
+define( 'VFD_API_KEY', '...' );
+```
+
+### 4. Aja ensimmäinen synkronointi
+
+**Matkailukohteet > Synkronointi > Synkkaa nyt** käynnistää täyden synkronoinnin. Se tekee niin paljon kuin ehtii pyynnön aikana ja jatkaa sitten taustalla. Komentoriviltä:
+
+```bash
+wp vfd ping
+wp vfd sync
+wp vfd status
+```
+
+### 5. Luokittele kohteet
+
+Kategorioita on viisi: **Majoitus**, **Luonto ja ulkoilu**, **Kulttuuri ja nähtävyydet**, **Ruoka ja ostokset** sekä **Elämykset ja hyvinvointi**. Synkronointi luo ne suomeksi, englanniksi ja ukrainaksi (muille kielille englanninkielinen nimi), ja niitä voi nimetä uudelleen kohdassa **Matkailukohteet > Kategoriat**. Poistettua kategoriaa ei luoda uudelleen. Kun sivustolle lisätään kieli, kategoriat saavat käännöksen sille kielelle.
+
+Uusi DataHub-kohde julkaistaan heti ja liitetään kategorioihin DataHub-tagiensa perusteella, esimerkiksi `cottages_villas` Majoitukseen ja `fishing_hunting` Luontoon ja ulkoiluun. Jos mikään tagi ei osu, kategoria tulee kohdetyypistä (nähtävyys, elämys, majoitus, ravintola, kauppa). Kohde voi kuulua useaan kategoriaan. Liitos tehdään vain kerran: sen jälkeen toimittaja voi muuttaa kategorioita, eikä synkronointi koske niihin. Myös ennen tätä ominaisuutta tuodut kohteet, joilla ei ole kategorioita, saavat ne kerran seuraavassa täydessä synkronoinnissa. Jos sivustolla on jo saman niminen kategoria, se otetaan käyttöön eikä uutta luoda. Tilat, liikenne ja vuokrauspalvelut jäävät ilman kategoriaa, ja kohdelistan näkymä **Ilman kategoriaa** näyttää ne. Käsin lisätylle kohteelle kategoriat valitaan itse.
+
+## Sivujen rakentaminen
+
+### Kentät
+
+Jokaisen kohteen tiedot ovat ACF-kentissä, joiden nimet ovat postauksen metakenttiä. GenerateBlocksin dynaamiset tagit, ACF:n omat lohkot ja Query Loop lukevat ne suoraan. Sama kenttäjoukko on käytössä sekä DataHub-kohteilla että käsin lisätyillä kohteilla, joten yksi kohdesivupohja riittää. Kaikki kentät ovat [Viite](#acf-kentät)-osiossa.
+
+Nimi on otsikko, kuvaus on sisältö (kappalelohkoina), pääkuva on artikkelikuva ja muut kuvat ovat kentässä `vfd_gallery`.
+
+### Matkailusivu
+
+Matkailusivu on tavallinen sivu. Kohdelistaus tehdään Query Loopilla (tai GenerateBlocksin Query-lohkolla), jonka sisältötyyppi on **Kohteet** (`vfd_product`). Kategoriasuodatus käyttää taksonomiaa `vfd_category`. Lähteen mukaan voi suodattaa metakentällä `vfd_source` (`datahub` tai `manual`), esimerkiksi Visit Finlandin kohteiden merkintää varten.
+
+Kohteilla ja kategorioilla ei ole omia arkistosivuja.
+
+### Kohdesivu
+
+Kohdesivun pohja tehdään teeman pohjaeditorissa (esimerkiksi `single-vfd_product`) tai GeneratePressin Elementillä. Näytä vain kohdetyypille olennaiset tiedot kentän `vfd_product_type` perusteella: esimerkiksi kesto ja ryhmäkoko ovat elämyksillä, mutta majoituksilla ne ovat tyhjiä.
+
+Konekäännetyn kieliversion sisällön alussa näkyy merkintä "Tämä teksti on konekäännetty." (luokka `vfd-machine-translated`). Sen voi muuttaa tai piilottaa suodattimella:
+
+```php
+add_filter( 'vfd_machine_translation_notice', '__return_empty_string' );
+```
+
+Metakenttä `vfd_machine_translated` (`1`) kertoo pohjalle, että teksti on konekäännetty.
+
+### Navigaatio ja murupolku
+
+Page List -lohko, `wp_list_pages()` ja esivanhempia seuraavat murupolut näyttävät kohteet matkailusivun alasivuina ilman lisätyötä. Avoinna oleva kohde saa luokan `current_page_item` tai `current-menu-item` ja `aria-current="page"`. Omaa navigaatiolohkoa varten:
+
+```php
+foreach ( vfd_get_travel_products() as $kohde ) {
+	printf( '<a href="%s">%s</a>', esc_url( get_permalink( $kohde ) ), esc_html( get_the_title( $kohde ) ) );
+}
+```
+
+## Kohteet
+
+### DataHub-kohteet
+
+DataHub-kohteen tiedot tulevat aina DataHubista: yritykset ylläpitävät ne itse ja Visit Finland tarkistaa ne. Adminissa nimi, kuvaus ja DataHub-kentät ovat lukittuja, ja muokkausnäkymä kertoo, että virheet korjataan DataHubissa. Toimittaja päättää vain paikallisista kentistä:
+
+- **Kategoriat**: synkronointi asettaa ne uudelle DataHub-kohteelle kerran, ei sen jälkeen.
+- **Lisätietoa**: sivuston oma lisäteksti.
+- **Piilota sivustolta**: asiaton tai keskeneräinen kohde piilotetaan, kunnes se on korjattu DataHubissa.
+
+DataHubin raakadata tallennetaan lisäksi kokonaisena piilotettuun metakenttään `_vfd_raw_data`.
+
+### DataHubin datan puhdistus
+
+Lisäosa puhdistaa DataHubista tulevat arvot ennen kuin se tallentaa ne. Yritykset kirjoittavat DataHubin tekstit itse, joten lisäosa ei luota niihin sellaisenaan.
+
+- **Nimi ja tekstikentät** tallennetaan pelkkänä tekstinä: HTML-merkkaus ja skriptit poistetaan. Sama koskee kuvien vaihtoehtoista tekstiä ja tekijänoikeustekstiä.
+- **Linkit** tallennetaan vain, jos ne ovat http- tai https-osoitteita. Muu osoite, esimerkiksi `javascript:`-alkuinen, jää tyhjäksi, ja some- tai videorivi jätetään kokonaan pois.
+- **Kuvaus** tallennetaan kappaleiksi niin, että merkkaus näkyy sivulla tekstinä eikä toimi koodina.
+
+Piilotetun metakentän `_vfd_raw_data` raakadata on poikkeus: se säilytetään muuttamattomana eikä sitä näytetä sivustolla. Kun puhdistussäännöt muuttuvat, seuraava synkronointi kirjoittaa kaikki DataHub-kohteet kerran uudelleen.
+
+### Käsin lisätyt kohteet
+
+Toimittaja lisää kohteen kohdassa **Matkailukohteet > Lisää kohde** samoilla oikeuksilla kuin artikkelin. Kaikki kentät ovat muokattavia, ja lisäksi on vapaita lisälinkkejä (otsikko ja URL). Uusi kohde merkitään käsin lisätyksi, ja se sijoitetaan matkailusivun alle tallennettaessa.
+
+Kun yritys lisää kohteen myöhemmin DataHubiin, liitä DataHubin tuote-id kohteen kenttään **DataHub-id**. Seuraava synkronointi tekee kohteesta DataHub-kohteen: DataHub-kentät ylikirjoitetaan, mutta kategoriat, lisätietoa ja piilotus säilyvät, eikä sivustolle synny kaksoiskappaletta. Kaksoiskappaleita ei tunnisteta automaattisesti nimen tai osoitteen perusteella.
+
+### Poistuneet, piilotetut ja roskakorissa olevat kohteet
+
+| Tilanne | Mitä tapahtuu |
+|---|---|
+| Kohde ei enää löydy DataHubista | Täysi synkronointi siirtää kohteen kaikki kieliversiot luonnokseksi ja merkitsee ne poistuneiksi. Mitään ei poisteta. |
+| Poistunut kohde palaa DataHubiin | Kohde julkaistaan uudelleen, ellei se ole piilotettu. |
+| Toimittaja piilottaa kohteen | Kaikki kieliversiot siirtyvät luonnokseksi. Synkronointi ei julkaise piilotettua kohdetta. Piilotuksen poisto palauttaa aiemman tilan. |
+| Kohde siirretään roskakoriin | Synkronointi ei palauta eikä luo sitä uudelleen, niin kauan kuin se on roskakorissa. Pysyvästi poistettu kohde palaa seuraavassa synkronoinnissa; käytä silloin älä tuo -listaa. |
+| Kohde lisätään älä tuo -listalle | Kohdetta ei tuoda. Jo tuotu kohde käsitellään kuin poistunut. |
+
+Muutossynkronointi ei koskaan merkitse kohteita poistuneiksi, koska DataHub ei kerro poistoista.
+
+### Kuvat
+
+DataHubin kuvat ladataan mediakirjastoon (DataHubin 1920 px -koko). DataHubin pääkuva (`coverPhoto`) on artikkelikuva ja muut ovat galleriassa DataHubin järjestyksessä. Alt-teksti tallennetaan kuvan vaihtoehtoiseksi tekstiksi ja kuvaaja kuvatekstiksi sekä metakenttään `vfd_copyright`. Jo ladattu kuva tunnistetaan alkuperäisestä URL:stä eikä sitä ladata uudelleen. Kohteelta poistunut kuva poistetaan mediakirjastosta, jos mikään muu kohde ei käytä sitä. Kuvan latausvirhe kirjataan lokiin, eikä se keskeytä synkronointia; seuraava ajo yrittää uudelleen. Kaikilla kieliversioilla on samat kuvat.
+
+## Synkronointi
+
+### Tilat
+
+| Tila | Ajastus | Mitä haetaan |
+|---|---|---|
+| Muutossynkronointi | Kahdesti päivässä | Kohteet, joiden `updatedAt` (tai tekstien tai keston `updatedAt`) on myöhempi kuin edellisen onnistuneen ajon alku miinus tunti |
+| Täysi synkronointi | Kerran viikossa ja **Synkkaa nyt** | Kaikki kunnan ja tuo aina -listan kohteet. Lopuksi tunnistetaan poistuneet kohteet ajotunnisteella. |
+
+Muutossynkronointi ajetaan täytenä, jos täyttä synkronointia ei ole vielä onnistunut. Tapahtumat (`type` = `event`) suodatetaan pois jo DataHubin kyselyssä.
+
+DataHubin tuotteen oma `updatedAt` ei aina päivity, kun vain teksti tai kesto muuttuu (tarkistettu 3000 tuotteesta 2026-11-02), joten muutossynkronointi tarkistaa myös niiden aikaleimat. Kuvilla ei ole aikaleimaa: pelkät kuvamuutokset tulevat viikoittaisessa täydessä synkronoinnissa.
+
+### Vaiheet
+
+Synkronointi on tilakone, joka kestää PHP:n aikarajat: tila tallennetaan optioon, ja jokainen WP-Cron-tapahtuma tekee rajatun määrän pyyntöjä ja ajastaa seuraavan.
+
+1. **Kohteet**: haetaan 50 kohteen sivuina ja kirjoitetaan kohteiksi. Muuttumattomat kohteet ohitetaan tiivisteen perusteella.
+2. **Kuvat**: ladataan uudet kuvat ja siivotaan poistuneet.
+3. **Konekäännös**: puuttuvat kieliversiot merkkibudjetin rajoissa.
+4. **Poistuneet** (vain täysi synkronointi): ajossa näkymättömät DataHub-kohteet merkitään poistuneiksi.
+
+Kaksi synkronointia ei voi olla käynnissä yhtä aikaa: lukko estää rinnakkaisen workerin ja vanhenee 10 minuutissa, jos worker kuolee kesken.
+
+### Virheet
+
+- Virheellinen pyyntö yritetään uudelleen. Viides virhe tai yksikin 401/403 keskeyttää ajon.
+- Keskeytynyt ajo ei piilota eikä merkitse mitään poistuneeksi. Sivusto näyttää viimeksi onnistuneesti haetut kohteet.
+- Jos DataHub vastaa onnistuneesti mutta ei palauta yhtään kohdetta, poistuneita ei merkitä: se on todennäköisemmin vika kuin kaikkien kohteiden katoaminen.
+- Epäonnistumisesta lähtee yksi sähköposti ja admin-ilmoitus, toipumisesta toinen sähköposti.
+- Jos onnistunutta synkronointia ei ole yli kahteen päivään, adminissa näkyy varoitus pysähtyneestä WP-Cronista.
+
+## Kielet ja konekäännös
+
+Jokainen kieliversio on oma Polylang-postauksensa, ja versiot on linkitetty Polylangilla. Näin jokaisella kielellä on oma URL, ja GenerateBlocks, haku ja SEO-lisäosat toimivat tavalliseen tapaan (ADR-0002).
+
+### DataHub-kohteet
+
+- Kielellä, jolla DataHubissa on teksti, käytetään aina DataHubin tekstiä.
+- Muut sivuston kielet konekäännetään: suomesta, tai englannista, jos suomi puuttuu. Ukrainaa ei ole DataHubissa lainkaan, joten ukrainankielinen versio on aina konekäännös.
+- Käännös uusitaan vain, kun lähdeteksti muuttuu. Tiiviste lasketaan erikseen nimelle ja kuvaukselle, joten nimen muutos ei käännä kuvausta uudelleen.
+- Jos DataHubiin myöhemmin tulee teksti konekäännetylle kielelle, DataHubin teksti korvaa käännöksen samassa postauksessa.
+- Sivustolla tehtyjä muutoksia konekäännöksiin ei suojata: virheet korjataan DataHubissa.
+- **Lisätietoa** kirjoitetaan suomenkieliseen versioon, ja synkronointi konekääntää sen muihin kieliversioihin, myös niihin, joilla on DataHubin oma teksti. Muutos käännetään seuraavassa synkronoinnissa, ja tyhjennetty teksti tyhjentää käännökset. Jos toimittaja kirjoittaa johonkin kieliversioon oman lisätiedon, sitä ei käännetä päälle.
+
+### Käsin lisätyt kohteet
+
+- Kun käsin lisätty kohde julkaistaan, sen puuttuvat kieliversiot konekäännetään noin puolen minuutin kuluttua (ja viimeistään seuraavassa synkronoinnissa). Luonnoksia ei käännetä.
+- Käännös luo vain puuttuvan version. Sen jälkeen toimittaja ylläpitää versiota itse, eikä synkronointi ylikirjoita sitä.
+- Kun suomenkielinen versio muuttuu, käännetyn version muokkausnäkymä ja kohdelista näyttävät merkinnän "Suomenkielinen versio on muuttunut". **Käännä uudelleen** korvaa version nimen, kuvauksen, otteen, lisätietoa ja lisälinkkien otsikot.
+- Kielestä riippumattomat kentät (yhteystiedot, osoite, linkit, kuvat) kopioidaan suomenkielisestä versiosta aina, kun se tallennetaan.
+
+### Mitä käännetään
+
+Käännetään nimi, kuvaus, ote, lisätietoa ja lisälinkkien otsikot. Osoitteita, puhelinnumeroita, sähköposteja ja URL-osoitteita ei lähetetä DeepL:lle. Konekäännetty versio käyttää lähdeversion slugia, joten ukrainankielinen URL pysyy luettavana (Polylang Pro sallii saman slugin eri kielillä).
+
+Kategoriat (käännettyinä termeinä) ja piilotus ovat samat kaikissa kieliversioissa. Lisätietoa on kielikohtainen: jokaisella kieliversiolla on oma tekstinsä.
+
+### Kulut
+
+Merkkibudjetti rajaa yhden synkronoinnin DeepL-merkit. Budjetin ylittävät kieliversiot odottavat seuraavaa ajoa. Kuivaharjoitus näyttää jonon ja hinnan:
+
+```bash
+wp vfd translate --dry-run
+```
+
+Säkylän kuudesta kohteesta ensimmäinen käännös maksoi 3219 merkkiä. Sen jälkeen käännetään vain muuttuneet tekstit.
+
+## Matkailusivu, URL:t ja sivupuu
+
+Kohteet ovat oman sisältötyyppinsä postauksia, mutta ne näytetään matkailusivun alasivuina (ADR-0003):
+
+- Kohteen `post_parent` on saman kielen matkailusivu, joten sen esivanhemmat ovat matkailusivu ja sen yläsivut.
+- URL on matkailusivun URL ja kohteen slug, esimerkiksi `/kulttuuri-ja-vapaa-aika/matkailu/sup-lautojen-vuokraus/` ja `/en/culture-and-leisure/tourism/rent-a-sup-board/`.
+- Matkailusivun oikeat alasivut toimivat kohteiden rinnalla.
+- Uudelleenkirjoitussäännöt päivittyvät, kun asetukset tai matkailusivu tai sen yläsivu tallennetaan ja polku muuttuu.
+- Julkisella puolella `get_pages()`-hakujen tuloksiin lisätään matkailusivun lapsiksi julkaistut, piilottamattomat saman kielen kohteet suomalaisessa aakkosjärjestyksessä (å, ä ja ö z:n jälkeen), kun haku sisältää matkailusivun tai kysyy sen lapsia.
+- Adminissa ja REST-pyynnöissä kohteita ei lisätä, joten ne eivät näy esimerkiksi yläsivuvalinnassa tai lohkoeditorissa sivuina.
+- Sivupuuhun lisäämisen voi kytkeä pois asetuksista.
+
+Matkailusivun siirtäminen tai nimeäminen uudelleen muuttaa kaikkien kohteiden URL:t. Vanhoille osoitteille tarvitaan silloin uudelleenohjaukset (esimerkiksi Redirection-lisäosalla).
+
+## Ylläpito ja valvonta
+
+**Matkailukohteet > Synkronointi** näyttää tilan, vaiheen, kohde-, kuva- ja käännösmäärät, viimeisimmän onnistuneen ajon, seuraavat ajastukset ja lyhyen lokin. Sivu päivittyy itsestään ajon aikana. Käynnissä olevan ajon voi perua.
+
+Kohdelistassa sarake **Lähde** kertoo, onko kohde DataHubista vai käsin lisätty, sekä onko se poistunut, piilotettu tai konekäännetty.
+
+Koko loki kirjoitetaan tiedostoon:
+
+1. vakion `VFD_LOG_FILE` osoittamaan tiedostoon (tyhjä merkkijono poistaa tiedoston käytöstä)
+2. Seravossa tiedostoon `/data/log/vfd-sync.log`
+3. muuten PHP:n `error_log()`iin
+
+```bash
+wp vfd log --lines=100
+```
+
+## Viite
+
+### WP-CLI
+
+| Komento | Selitys |
+|---|---|
+| `wp vfd sync` | Täysi synkronointi synkronisesti |
+| `wp vfd sync --incremental` | Muutossynkronointi |
+| `wp vfd sync --async` | Käynnistä ja jätä WP-Cronin ajettavaksi |
+| `wp vfd status [--format=json]` | Tila, laskurit, ajastukset ja loki |
+| `wp vfd ping` | Testaa avain ja yhteys |
+| `wp vfd translate [--dry-run] [--budget=<merkit>]` | Konekäännä puuttuvat kieliversiot ilman synkronointia; kuivaharjoitus näyttää jonon |
+| `wp vfd log [--lines=<n>]` | Lokitiedoston loppu |
+
+### Vakiot (wp-config.php)
+
+| Vakio | Selitys |
+|---|---|
+| `VFD_API_KEY` | DataHub-avain. Ohittaa asetuksen. |
+| `VFD_API_URL` | Rajapinnan osoite. Oletus `https://api.businessfinland.fi/traveldatahub`. |
+| `VFD_LOG_FILE` | Lokitiedoston polku, tyhjä = `error_log()` |
+
+### Funktiot ja koukut
+
+| Nimi | Tyyppi | Selitys |
+|---|---|---|
+| `vfd_get_travel_products( ?string $lang = null ): WP_Post[]` | funktio | Matkailusivun julkaistut, piilottamattomat kohteet aakkosjärjestyksessä, oletuksena nykyisellä kielellä |
+| `vfd_get_travel_page_id( ?string $lang = null ): int` | funktio | Kielen matkailusivu |
+| `vfd_sync_finished` | toiminto | Onnistuneen synkronoinnin lopussa, argumenttina ajon tila |
+| `vfd_machine_translation_notice` | suodatin | Konekäännösmerkinnän HTML, argumentteina merkintä ja kohde |
+| `vfd_log_file` | suodatin | Lokitiedoston polku |
+
+### Sisältötyyppi ja taksonomia
+
+| Nimi | Selitys |
+|---|---|
+| `vfd_product` | Kohteet. Julkinen, REST `wp/v2/vfd-products`, ei arkistoa, oikeudet kuten artikkeleilla. |
+| `vfd_category` | Kategoriat. Monivalinta, REST päällä, ei arkistosivuja. Viisi kategoriaa luodaan synkronoinnissa, avain termimetassa `vfd_category_key`. |
+
+### ACF-kentät
+
+Kentän nimi on myös metakentän nimi. D = DataHub-kenttä (lukittu DataHub-kohteessa), P = paikallinen kenttä, K = vain käsin lisätyillä kohteilla.
+
+| Kenttä | Tyyppi | | DataHubin lähde |
+|---|---|---|---|
+| `vfd_phone` | teksti | D | `contactDetails.phone` |
+| `vfd_email` | sähköposti | D | `contactDetails.email` |
+| `vfd_street_address`, `vfd_postal_code`, `vfd_city` | teksti | D | `postalAddresses` |
+| `vfd_latitude`, `vfd_longitude` | teksti | D | `postalAddresses.location` |
+| `vfd_website_url` | URL, kielikohtainen | D | `productInformations.url` |
+| `vfd_webshop_url` | URL, kielikohtainen | D | `productInformations.webshopUrl` |
+| `vfd_social_links` | toistin: `type`, `url` | D | `socialMedia.socialMediaLinks` |
+| `vfd_company_name`, `vfd_company_website` | teksti, URL | D | `company.businessName` (tai `officialName`), `company.websiteUrl` |
+| `vfd_prices` | toistin: `type` (chargeable, free, unknown), `from`, `to`, `unit` (person, hour, day, week) | D | `productPricings` |
+| `vfd_product_type` | valinta | D | `type` |
+| `vfd_datahub_tags` | teksti, pilkuin eroteltu | D | `productTags` |
+| `vfd_opening_hours` | toistin: `weekday`, `open`, `opens`, `closes` | D | `businessHours.default` |
+| `vfd_hours_exceptions` | toistin: `start`, `end`, `date`, `weekday`, `open`, `opens`, `closes` | D | `businessHours.exceptions` |
+| `vfd_available_months` | valintaruudut (january ... december) | D | `productAvailableMonths` |
+| `vfd_duration` | teksti, kielikohtainen ("1 t 30 min") | D | `productDuration` |
+| `vfd_duration_minutes` | numero | D | `productDuration` |
+| `vfd_capacity_min`, `vfd_capacity_max` | numero | D | `productCapacities` |
+| `vfd_service_languages` | teksti, kielikoodit | D | `productAvailabilityLanguages` |
+| `vfd_certificates` | toistin: `name`, `description`, `logo_url`, `website_url` | D | `productCertificates` |
+| `vfd_accessible` | valinta: `yes`, `no`, tyhjä | D | `accessible` |
+| `vfd_videos` | toistin: `title`, `url` | D | `productVideos` |
+| `vfd_gallery` | galleria | D | `productImages` (muut kuin pääkuva) |
+| `vfd_source` | valinta: `datahub`, `manual` | | |
+| `vfd_datahub_id` | teksti | | `id` |
+| `vfd_extra_info` | WYSIWYG, kielikohtainen | P | |
+| `vfd_hide` | kyllä/ei | P | |
+| `vfd_extra_links` | toistin: `title`, `url` | K | |
+
+Vanhentuneita DataHub-kenttiä (`urlPrimary`, `webshopUrlPrimary`, `openingHours`, `duration`, `durationType`) ei käytetä.
+
+### Muut metakentät
+
+| Metakenttä | Selitys |
+|---|---|
+| `vfd_machine_translated` | `1`, kun version teksti on konekäännetty (julkinen, REST) |
+| `_vfd_raw_data` | DataHubin raakadata JSONina |
+| `_vfd_run` | Viimeisin ajo, joka näki kohteen |
+| `_vfd_departed` | Aika, jolloin kohde merkittiin poistuneeksi |
+| `_vfd_hidden_from` | Tila ennen piilotusta |
+| `_vfd_hash` | Tiiviste datasta, josta versio viimeksi kirjoitettiin |
+| `_vfd_mt` | Konekäännöksen lähdekieli, kenttäkohtaiset lähdetiivisteet ja aika |
+| `_vfd_mt_extra_info` | DataHub-kohteen lisätiedon konekäännös: lähdetiiviste, käännöksen tiiviste ja aika |
+| `_vfd_categorized` | Kategoriat on liitetty DataHub-tageista, synkronointi ei enää koske niihin |
+| `_vfd_source_url` (liite) | Kuvan alkuperäinen DataHub-URL |
+| `vfd_copyright` (liite) | Kuvaaja |
+
+### Optiot
+
+| Optio | Selitys |
+|---|---|
+| `vfd_settings` | Asetukset (ei autoloadia) |
+| `vfd_sync_state` | Käynnissä olevan tai viimeisimmän ajon tila ja loki |
+| `vfd_last_sync` | Viimeisin onnistunut ajo |
+| `vfd_sync_failing` | Aika, josta synkronointi on epäonnistunut |
+| `vfd_sync_lock` | Workerin lukko |
+| `vfd_travel_paths` | Matkailusivujen polut kielittäin |
+| `vfd_flush_rewrite` | Seuraava pyyntö tyhjentää rewrite-säännöt |
+| `vfd_categories` | Kielet ja kategoriat, joille kategoriat on luotu |
+| `vfd_configured_at` | Aika, jolloin lisäosa ensi kerran määritettiin (vanhentumisvaroitusta varten) |
+
+WP-Cron-tapahtumat: `vfd_sync_incremental`, `vfd_sync_full`, `vfd_sync_tick` ja `vfd_translate_manual`.
+
+## Kehitys
+
+### Rakenne
+
+```
+circleone-datahub.php         pääkehystiedosto, tiedostojen lataus ja koukut
+uninstall.php                 poisto
+includes/
+  class-vfd-client.php        DataHubin GraphQL-asiakas
+  class-vfd-sync.php          synkronoinnin tilakone
+  class-vfd-store.php         kohteet: upsert, kieliversiot, poistuneet, piilotus
+  class-vfd-fields.php        ACF-kentät ja DataHub-tuotteen purku kenttiin
+  class-vfd-images.php        kuvat mediakirjastoon
+  class-vfd-translator.php    DeepL Polylang Pron kautta, budjetti
+  class-vfd-translations.php  mitä käännetään ja milloin
+  class-vfd-travel-page.php   matkailusivu, URL:t, uudelleenkirjoitussäännöt
+  class-vfd-tree.php          sivupuu ja vfd_get_travel_products()
+  class-vfd-editor.php        lukitukset, lähdesarake, käännä uudelleen
+  class-vfd-admin.php         asetukset, tilasivu, ilmoitukset
+  class-vfd-cli.php           wp vfd
+  class-vfd-updater.php       päivitykset GitHub-julkaisuista
+tests/                        testit, muistinvarainen WordPress, fixturet
+docs/adr/                     arkkitehtuuripäätökset
+```
+
+Käytännöt: PHP 8.4, WordPressin muotoilutyyli, ei Composeria pluginissa eikä nimiavaruuksia, `final class Vfd_*`, käsin ladattavat tiedostot, enumit tiloille ja vaiheille, paluutyypit kaikissa metodeissa, suomi admin-tekstien lähdekielenä. Lisää [CLAUDE.md](CLAUDE.md):ssä.
+
+### Testit
+
+```bash
+npm run test:php     # tai: php tests/run.php
+```
+
+Testit eivät tarvitse asennuksia eivätkä lisenssejä. `tests/bootstrap.php` korvaa WordPressin, ACF Pron, Polylangin ja kuvien latauksen muistinvaraisilla stubeilla, ja mikä tahansa PHP:n huomautus tai deprekaatio kaataa testin. Seameja on kaksi: `Vfd_Sync::$client_factory` (valeasiakas palauttaa Säkylän ja Harjureitin oikeista DataHub-vastauksista tehdyt fixturet tiedostoista `tests/fixtures/*.json`) ja `Vfd_Sync::$translator_factory` (valekääntäjä kirjaa lähetetyt tekstit ja laskee kulut oikealla budjettilogiikalla). Testit ajavat synkronoinnin alusta loppuun ja tarkistavat lopputuloksen: mitä kohteita on, millä kielillä, missä tilassa, millä kentillä ja kuvilla ja mitä sivupuussa näkyy.
+
+Työtapa on TDD: yksi epäonnistuva testi, sitten pienin korjaus.
+
+### Lintti
+
+```bash
+composer install     # kerran: PHPCS ja WordPress Coding Standards kansioon vendor/
+composer lint        # tai: vendor/bin/phpcs
+composer lint:fix    # korjaa muotoilun automaattisesti (phpcbf)
+```
+
+Säännöt ovat tiedostossa `phpcs.xml.dist`. Kaikki PHP muotoillaan WordPressin tyyliin (WordPress-Core). Pluginin koodiin sovelletaan lisäksi WPCS:n tietoturva-, tietokanta-, i18n- ja WordPress-rajapintasäännöt. Testeistä tarkistetaan vain muotoilu, koska ne korvaavat WordPressin funktiot tarkoituksella. Yoda-ehdot ja `?:` ovat sallittuja, eikä jokaiselle funktiolle vaadita docblockia (WordPress-Docs). Perustelut ovat säännöstössä. Tarkoitukselliset poikkeukset (lukon SQL, lokitiedoston käsittely) on merkitty riville `phpcs:ignore <sniff> -- <syy>`. Composer on vain kehitystyökalu, eikä plugin lataa siitä mitään.
+
+### Paikallinen sivusto
+
+Oikea ACF Pro ja Polylang Pro testataan käsin. Local-sivustolle `ptv.local` (sama kuin circleone-ptv-lisäosalla):
+
+```bash
+scripts/local-wp.sh vfd sync
+scripts/local-wp.sh vfd translate --dry-run
+```
+
+Tai wp-envillä (PHP 8.4):
+
+```bash
+npm install
+npm run env:start
+npm run env:cli -- vfd sync
+```
+
+DataHubin yhteyden voi testata myös ilman WordPressiä: `scripts/smoke-test.sh [kuntakoodi]` lukee avaimen tiedostosta `.env.dev` (mallina `.env.example`).
+
+### Jatkuva integraatio
+
+GitHub Actions ajaa testit PHP-versioilla 8.4 ja 8.5 sekä PHPCS-tarkistuksen jokaisesta `main`-haaran muutoksesta ja pull requestista. Se rakentaa myös asennettavan zip-paketin, jonka voi ladata ajon artifaktina. Dependabot ehdottaa Composer- ja GitHub Actions -riippuvuuksien päivityksiä viikoittain, aikaisintaan kaksi päivää version julkaisun jälkeen.
+
+### Uuden version julkaisu
+
+1. Vaihda versionumero neljään paikkaan: `circleone-datahub.php` (rivi `Version` ja vakio `VFD_VERSION`), `readme.txt` (rivi `Stable tag`) ja `package.json`.
+2. Kirjaa muutokset `readme.txt`-tiedoston Changelog-osioon uuden version otsikon alle. Niistä tulee julkaisun kuvaus.
+3. Tee commit ja työnnä versiotagi:
+
+```bash
+git tag v0.2.0
+git push origin main v0.2.0
+```
+
+Tagi käynnistää julkaisun. Työnkulku tarkistaa, että tagi vastaa kaikkia neljää versionumeroa, ajaa testit, rakentaa zip-paketin (`bin/build-zip.sh`) ja julkaisee sen GitHub-julkaisuna. Asennetut lisäosat löytävät uuden version seuraavassa päivitystarkistuksessa.
+
+Paketti tehdään `git archive` -komennolla, ja siihen tulevat vain lisäosan tiedostot: päätiedosto, `uninstall.php`, `includes/`, `readme.txt` ja `LICENSE`. Kehitystiedostot on merkitty pois tiedostossa `.gitattributes`. Lisäosassa ei ole käännettävää koodia eikä ulkopuolisia kirjastoja.
+
+## Vianetsintä
+
+| Oire | Syy ja korjaus |
+|---|---|
+| "API-avain tai kuntakoodi puuttuu" | Anna avain ja kuntakoodi asetuksissa tai avain vakiona. |
+| API-avainta ei tallennettu | DataHub hylkäsi avaimen. Tarkista avain ja `wp vfd ping`. |
+| Synkronointi keskeytyy 401/403-virheeseen | Avain on vanhentunut tai väärä. Mitään ei piilotettu. |
+| "Ei ole onnistunut yli kahteen päivään" | WP-Cron ei pyöri. Aja `wp cron event run --due-now` palvelimen ajastuksesta tai tarkista `DISABLE_WP_CRON`. |
+| Kohteen sivu antaa 404 | Matkailusivua ei ole valittu, se ei ole julkaistu tai säännöt eivät ole ajan tasalla. Tallenna asetukset uudelleen. |
+| Kohteet eivät näy navigaatiossa | Sivupuu on pois päältä, navigaatio ei käytä `get_pages()`ia (käytä `vfd_get_travel_products()`ia) tai kieliversion matkailusivulta puuttuu käännös. |
+| Ukrainankielisiä versioita ei synny | Polylang Pron konekäännös ei ole käytössä, asetus on pois päältä tai merkkibudjetti loppui. `wp vfd translate --dry-run` näyttää jonon. |
+| Kohteella ei ole kuvaa | Kuvan lataus epäonnistui. Katso loki; seuraava ajo yrittää uudelleen. |
+| Kuvamuutos ei päivity | Kuvilla ei ole DataHubissa aikaleimaa. Täysi synkronointi (viikoittain tai Synkkaa nyt) päivittää kuvat. |
+| Väärän kunnan postinumerolle merkitty kohde puuttuu | Lisää tuote-id tuo aina -listalle. |
+
+## Poisto
+
+Lisäosan poistaminen wp-administa poistaa DataHub-kohteet kaikilla kielillä, niiden ladatut kuvat (paitsi kuvat, joita käsin lisätty kohde käyttää), asetukset, tilan, ajastukset ja transientit. Käsin lisätyt kohteet ja kategoriat säilyvät. Poistaminen käytöstä (deaktivointi) vain pysäyttää ajastukset.
+
+## Lisenssi
+
+GPL-2.0-or-later, katso [LICENSE](LICENSE).
+
+Copyright (C) 2026 CircleOne / Teemu Jönkkäri
+
+Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.

@@ -1,0 +1,290 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Companies type the DataHub texts themselves, so the sync cleans every value
+ * before it saves it: plain text in text fields, only web addresses in links.
+ */
+
+/** Metso with harmful values in every place a company can type into. */
+function harmful_metso(): array {
+	$product = fixture( METSO );
+	foreach ( $product['productInformations'] as &$info ) {
+		$info['name']       = 'Hirsihuvila <script>alert(1)</script>Metso';
+		$info['url']        = 'javascript:alert(1)';
+		$info['webshopUrl'] = ' https://kauppa.example/metso ';
+	}
+	unset( $info );
+	$product['contactDetails'][0]['phone']       = '<b>040</b> 000 0001';
+	$product['contactDetails'][0]['email']       = "info@example.com\n<img src=x onerror=alert(1)>";
+	$product['postalAddresses'][0]['streetName'] = '<i>Säkyläntie</i> 275';
+	$product['postalAddresses'][0]['postalCode'] = '27800<script>x</script>';
+	$product['postalAddresses'][0]['city']       = "Säkylä\t<br>";
+	$product['company']['businessName']          = 'Kristalli<u>ranta</u>';
+	$product['company']['websiteUrl']            = 'data:text/html,<script>alert(1)</script>';
+	$product['socialMedia']['socialMediaLinks']  = array(
+		array(
+			'linkType'     => 'facebook',
+			'verifiedLink' => array( 'url' => 'javascript:alert(1)' ),
+		),
+		array(
+			'linkType'     => '<b>instagram</b>',
+			'verifiedLink' => array( 'url' => 'https://www.instagram.com/esimerkki' ),
+		),
+	);
+	$product['productTags']                      = array(
+		array( 'tag' => 'cottages_villas' ),
+		array( 'tag' => '<b>pet_friendly</b>' ),
+	);
+	$product['productAvailabilityLanguages']     = array(
+		array( 'language' => 'fi' ),
+		array( 'language' => '<u>en</u>' ),
+	);
+	$product['productCertificates']              = array(
+		array(
+			'certificate'        => 'stf',
+			'certificateDetails' => array(
+				'name'        => '<b>Merkki</b>',
+				'description' => "Rivi 1\n<script>alert(1)</script>Rivi 2",
+				'logoUrl'     => 'javascript:alert(1)',
+				'websiteUrl'  => 'https://merkki.example/',
+			),
+		),
+	);
+	$product['productVideos']                    = array(
+		array(
+			'title' => 'Paha',
+			'url'   => 'javascript:alert(1)',
+		),
+		array(
+			'title' => '<b>Esittely</b>',
+			'url'   => 'https://video.example/1',
+		),
+	);
+	$product['productImages'][0]['altText']      = 'Huvila <script>alert(1)</script>järvellä';
+	$product['productImages'][0]['copyright']    = '<a href="javascript:alert(1)">Kuvaaja</a>';
+	return $product;
+}
+
+test(
+	'puhdistus: the name of a DataHub-kohde is saved as plain text in every language version',
+	function () {
+		sync_setup( array( harmful_metso() ) );
+		run_sync();
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'fi' )->post_title );
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'en' )->post_title );
+		assert_same( 'UK:Hirsihuvila Metso', kohde( METSO, 'uk' )->post_title, 'the machine translated version too' );
+	}
+);
+
+test(
+	'puhdistus: text fields of a DataHub-kohde are saved as plain text',
+	function () {
+		sync_setup( array( harmful_metso() ), array(), false );
+		run_sync();
+		$metso = kohde( METSO );
+		assert_same( '040 000 0001', field( $metso, 'vfd_phone' ) );
+		assert_same( 'info@example.com', field( $metso, 'vfd_email' ) );
+		assert_same( 'Säkyläntie 275', field( $metso, 'vfd_street_address' ) );
+		assert_same( '27800', field( $metso, 'vfd_postal_code' ) );
+		assert_same( 'Säkylä', field( $metso, 'vfd_city' ) );
+		assert_same( 'Kristalliranta', field( $metso, 'vfd_company_name' ) );
+		assert_same( 'cottages_villas, pet_friendly', field( $metso, 'vfd_datahub_tags' ) );
+		assert_same( 'fi, en', field( $metso, 'vfd_service_languages' ) );
+	}
+);
+
+test(
+	'puhdistus: a link that is not a web address is left empty, and its row is dropped',
+	function () {
+		sync_setup( array( harmful_metso() ), array(), false );
+		run_sync();
+		$metso = kohde( METSO );
+		assert_same( '', field( $metso, 'vfd_website_url' ), 'javascript: address' );
+		assert_same( 'https://kauppa.example/metso', field( $metso, 'vfd_webshop_url' ) );
+		assert_same( '', field( $metso, 'vfd_company_website' ), 'data: address' );
+		assert_same(
+			array(
+				array(
+					'type' => 'instagram',
+					'url'  => 'https://www.instagram.com/esimerkki',
+				),
+			),
+			field( $metso, 'vfd_social_links' )
+		);
+		assert_same(
+			array(
+				array(
+					'title' => 'Esittely',
+					'url'   => 'https://video.example/1',
+				),
+			),
+			field( $metso, 'vfd_videos' )
+		);
+	}
+);
+
+test(
+	'puhdistus: a certificate keeps its line breaks but no markup, and only web addresses',
+	function () {
+		sync_setup( array( harmful_metso() ), array(), false );
+		run_sync();
+		assert_same(
+			array(
+				array(
+					'name'        => 'Merkki',
+					'description' => "Rivi 1\nRivi 2",
+					'logo_url'    => '',
+					'website_url' => 'https://merkki.example/',
+				),
+			),
+			field( kohde( METSO ), 'vfd_certificates' )
+		);
+	}
+);
+
+test(
+	'puhdistus: the alt text and the copyright of an image are saved as plain text',
+	function () {
+		sync_setup( array( harmful_metso() ), array(), false );
+		run_sync();
+		$product = harmful_metso();
+		$image   = 0;
+		foreach ( $GLOBALS['wpt']['posts'] as $post ) {
+			if ( $post->post_type === 'attachment' && get_post_meta( $post->ID, Vfd_Images::META_SOURCE_URL, true ) === $product['productImages'][0]['originalUrl'] ) {
+				$image = $post->ID;
+			}
+		}
+		assert_true( $image > 0, 'the image was imported' );
+		assert_same( 'Huvila järvellä', get_post_meta( $image, '_wp_attachment_image_alt', true ) );
+		assert_same( 'Kuvaaja', get_post_meta( $image, Vfd_Images::META_COPYRIGHT, true ) );
+		assert_same( 'Kuvaaja', get_post( $image )->post_excerpt );
+	}
+);
+
+test(
+	'puhdistus: a kohde synced before the cleaning is rewritten once, although DataHub did not change',
+	function () {
+		$client = sync_setup( array( fixture( METSO ) ), array(), false );
+		run_sync();
+		$metso = kohde( METSO );
+		// As an older version of the plugin stored it.
+		update_field( Vfd_Fields::key( 'vfd_website_url' ), 'javascript:alert(1)', $metso->ID );
+		$older = md5( wp_json_encode( fixture( METSO ) ) . '|1|fi|fi' );
+		update_post_meta( $metso->ID, Vfd_Store::META_HASH, $older );
+
+		run_sync();
+
+		assert_same( 'https://www.kristalliranta.fi/majoitus', field( kohde( METSO ), 'vfd_website_url' ) );
+	}
+);
+
+test(
+	'puhdistus: prices and opening hours hold no markup either',
+	function () {
+		$product                                = fixture( METSO );
+		$product['productPricings']             = array(
+			array(
+				'pricingType' => '<b>chargeable</b>',
+				'fromPrice'   => 120,
+				'toPrice'     => 180,
+				'pricingUnit' => '<i>night</i>',
+			),
+		);
+		$product['businessHours']['default']    = array(
+			array(
+				'weekday' => '<b>monday</b>',
+				'open'    => true,
+				'opens'   => '<b>09:00:00',
+				'closes'  => '17:00:00',
+			),
+		);
+		$product['businessHours']['exceptions'] = array(
+			array(
+				'start'        => '2026-12-24<script>x</script>',
+				'end'          => '<b>2026-12-26</b>',
+				'openingHours' => array(
+					array(
+						'weekday' => '<u>thursday</u>',
+						'date'    => '<i>2026-12-24</i>',
+						'open'    => true,
+						'opens'   => '10:00:00',
+						'closes'  => '<b>14:00:00</b>',
+					),
+				),
+			),
+		);
+		sync_setup( array( $product ), array(), false );
+		run_sync();
+		$metso = kohde( METSO );
+		assert_same(
+			array(
+				array(
+					'type' => 'chargeable',
+					'from' => '120',
+					'to'   => '180',
+					'unit' => 'night',
+				),
+			),
+			field( $metso, 'vfd_prices' )
+		);
+		assert_same(
+			array(
+				array(
+					'weekday' => 'monday',
+					'open'    => 1,
+					'opens'   => '09:00',
+					'closes'  => '17:00',
+				),
+			),
+			field( $metso, 'vfd_opening_hours' )
+		);
+		assert_same(
+			array(
+				array(
+					'start'   => '2026-12-24',
+					'end'     => '2026-12-26',
+					'weekday' => 'thursday',
+					'date'    => '2026-12-24',
+					'open'    => 1,
+					'opens'   => '10:00',
+					'closes'  => '14:00',
+				),
+			),
+			field( $metso, 'vfd_hours_exceptions' )
+		);
+	}
+);
+
+test(
+	'puhdistus: a name that is only markup is no name, so that language has no DataHub text',
+	function () {
+		$product = fixture( METSO );
+		foreach ( $product['productInformations'] as &$info ) {
+			if ( $info['language'] === 'en' ) {
+				$info['name'] = '<script>alert(1)</script>';
+			}
+		}
+		unset( $info );
+		sync_setup( array( $product ) );
+		run_sync();
+		assert_same( 'Hirsihuvila Metso', kohde( METSO, 'fi' )->post_title );
+		assert_same( 'EN:Hirsihuvila Metso', kohde( METSO, 'en' )->post_title, 'machine translated from Finnish instead' );
+	}
+);
+
+test(
+	'puhdistus: a less-than sign that opens no tag stays, as the entity WordPress stores',
+	function () {
+		$product = fixture( METSO );
+		foreach ( $product['productInformations'] as &$info ) {
+			$info['name'] = 'Kahvila & ravintola <3 kesä';
+		}
+		unset( $info );
+		$product['company']['businessName'] = 'Pito & Palvelu, a < b';
+		sync_setup( array( $product ), array(), false );
+		run_sync();
+		assert_same( 'Kahvila & ravintola &lt;3 kesä', kohde( METSO )->post_title );
+		assert_same( 'Pito & Palvelu, a &lt; b', field( kohde( METSO ), 'vfd_company_name' ) );
+	}
+);

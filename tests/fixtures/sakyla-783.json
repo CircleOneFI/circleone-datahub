@@ -1,0 +1,1138 @@
+[
+	{
+		"id": "2035f433-1e6c-4a61-9350-6654f25aaba4",
+		"type": "experience",
+		"updatedAt": "2026-06-01T10:23:38.436225+00:00",
+		"accessible": null,
+		"company": {
+			"businessName": "Kristalliranta",
+			"officialName": "Cafeija Oy",
+			"websiteUrl": "https://www.kristalliranta.fi"
+		},
+		"contactDetails": [
+			{
+				"email": "info@example.com",
+				"phone": "+358 40 000 0001"
+			}
+		],
+		"postalAddresses": [
+			{
+				"streetName": "Säkyläntie 275",
+				"postalCode": "27800",
+				"city": "Säkylä",
+				"location": "(60.9439924,22.4161958)",
+				"postalArea": {
+					"cityCode": "783"
+				}
+			}
+		],
+		"productInformations": [
+			{
+				"language": "fi",
+				"name": "SUP-lautojen vuokraus",
+				"description": "Neljä SUP-lautaa vuokrauskäytössä. Yhdellä laudalla voi mennä 1-2 henkilöä kerrallaan. Pelastusliivit sisältyvät vuokraan.",
+				"url": "https://www.kristalliranta.fi/aktiviteetit",
+				"webshopUrl": null
+			},
+			{
+				"language": "en",
+				"name": "Rent a SUP-board",
+				"description": "Rent a SUP board and enjoy summerdays at the Finnish lake. We have totally four SUP boards so bigger group can also SUP at the same time. You can do it by yourself or with your friends and family. Maximum two person per board.",
+				"url": "https://www.kristalliranta.fi/en-gb/aktiviteetit",
+				"webshopUrl": null
+			}
+		],
+		"productImages": [
+			{
+				"id": "eb8a2d2e-1216-4a54-bad8-5fbd378c68cb",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/94e4ddd0-8aa4-11ed-966e-1d832acf86e6.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/94e4ddd0-8aa4-11ed-966e-1d832acf86e6.jpeg?s=1920",
+				"altText": "SUP board in the lake Pyhäjärvi säkylä",
+				"copyright": "Kristalliranta",
+				"coverPhoto": true,
+				"orderIndex": 0,
+				"filename": "94e4ddd0-8aa4-11ed-966e-1d832acf86e6.jpeg"
+			},
+			{
+				"id": "56017ef3-92c6-49bc-b1a6-106309c201ff",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/17e146b0-8aa5-11ed-966e-1d832acf86e6.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/17e146b0-8aa5-11ed-966e-1d832acf86e6.jpeg?s=1920",
+				"altText": "SUP-Boarding at the summertime",
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 1,
+				"filename": "17e146b0-8aa5-11ed-966e-1d832acf86e6.jpeg"
+			}
+		],
+		"productPricings": [
+			{
+				"fromPrice": 15.0,
+				"toPrice": 15.0,
+				"pricingType": "chargeable",
+				"pricingUnit": "person"
+			}
+		],
+		"socialMedia": {
+			"socialMediaLinks": [
+				{
+					"linkType": "facebook",
+					"verifiedLink": {
+						"url": "https://www.facebook.com/kristalliranta"
+					}
+				},
+				{
+					"linkType": "instagram",
+					"verifiedLink": {
+						"url": "https://www.instagram.com/kristalliranta"
+					}
+				},
+				{
+					"linkType": "youtube",
+					"verifiedLink": {
+						"url": "https://www.youtube.com/watch?v=MS1qCi31wKk&t=9s"
+					}
+				}
+			]
+		},
+		"businessHours": {
+			"default": [
+				{
+					"weekday": "monday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "tuesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "wednesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "thursday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "friday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "saturday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "sunday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				}
+			],
+			"exceptions": []
+		},
+		"productAvailableMonths": [
+			{
+				"month": "may"
+			},
+			{
+				"month": "june"
+			},
+			{
+				"month": "july"
+			},
+			{
+				"month": "august"
+			}
+		],
+		"productDuration": [
+			{
+				"weeks": 0,
+				"days": 0,
+				"hours": 1,
+				"minutes": 0
+			}
+		],
+		"productCapacities": [
+			{
+				"min": 1,
+				"max": 8
+			}
+		],
+		"productAvailabilityLanguages": [
+			{
+				"language": "en"
+			},
+			{
+				"language": "fi"
+			},
+			{
+				"language": "sv"
+			}
+		],
+		"productCertificates": [],
+		"productVideos": [],
+		"productTags": [
+			{
+				"tag": "water_activities"
+			}
+		],
+		"productTargetGroups": [
+			{
+				"targetGroupId": "b2c"
+			},
+			{
+				"targetGroupId": "b2b"
+			}
+		]
+	},
+	{
+		"id": "2d0f8081-237c-46cd-9244-de58bf6b7682",
+		"type": "accommodation",
+		"updatedAt": "2026-06-01T10:22:58.351251+00:00",
+		"accessible": false,
+		"company": {
+			"businessName": "Kristalliranta",
+			"officialName": "Cafeija Oy",
+			"websiteUrl": "https://www.kristalliranta.fi"
+		},
+		"contactDetails": [
+			{
+				"email": "info@example.com",
+				"phone": "+358 40 000 0001"
+			}
+		],
+		"postalAddresses": [
+			{
+				"streetName": "Säkyläntie 275",
+				"postalCode": "27800",
+				"city": "Säkylä",
+				"location": "(60.9439924,22.4161958)",
+				"postalArea": {
+					"cityCode": "783"
+				}
+			}
+		],
+		"productInformations": [
+			{
+				"language": "fi",
+				"name": "Hirsihuvila Metso",
+				"description": "Säkylän Pyhäjärven rannalla sijaitsevassa hirsihuvilassa on vuoteet kahdeksalle, sekä levitettävä vuodesohva kahdelle hengelle. Hirsihuvila sijaitsee Kristallirannan leirintäalueella ja huviloita on yhteensä neljä kappaletta. Huvila on ympärivuotisessa majoituskäytössä. Takaterassi on järvelle päin. Huvilassa on ilmastointi, sauna, takka ja oma keittiö. Tämä mökki sopii erityisen hyvin perheelle tai kaveriporukalle ja sinne voit ottaa myös lemmikin mukaan.",
+				"url": "https://www.kristalliranta.fi/majoitus",
+				"webshopUrl": "https://kristalliranta.johku.com/fi_FI/hirsihuvilat/metso"
+			},
+			{
+				"language": "en",
+				"name": "Villa \"Metso\"",
+				"description": "This villa is suitable for a family or a group of friends. There are 8 single beds and a fold-out sofa bed that serves as an extra bed for two. You can stay in the cottage all year round. In the summer the airconditioner brings a nice cooling effect. There are totally four villas and those are located next to each other in the northern part of the area near the coastline. There is kitchen, three bedrooms, wood heated sauna, shower, toilet, living room and a terrace with a lake view.",
+				"url": "https://www.kristalliranta.fi/en-gb/majoitus",
+				"webshopUrl": "https://kristalliranta.johku.com/en_US/hirsihuvilat/metso"
+			}
+		],
+		"productImages": [
+			{
+				"id": "8b7d0aff-935c-4b91-ae9e-4263211fcad5",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/cc401c80-8c1c-11ed-966e-1d832acf86e6.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/cc401c80-8c1c-11ed-966e-1d832acf86e6.jpeg?s=1920",
+				"altText": "Vuokrattava hirsihuvila leirintäalueella",
+				"copyright": "Kristalliranta",
+				"coverPhoto": true,
+				"orderIndex": 0,
+				"filename": "cc401c80-8c1c-11ed-966e-1d832acf86e6.jpeg"
+			},
+			{
+				"id": "73768fea-9bba-4417-aeda-ccc038d93e1a",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/c86abfa0-8c1e-11ed-966e-1d832acf86e6.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/c86abfa0-8c1e-11ed-966e-1d832acf86e6.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 1,
+				"filename": "c86abfa0-8c1e-11ed-966e-1d832acf86e6.jpeg"
+			},
+			{
+				"id": "bb8ceacd-ba82-4bb5-bac4-e656bd6387be",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/d98ce330-8c1e-11ed-966e-1d832acf86e6.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/d98ce330-8c1e-11ed-966e-1d832acf86e6.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 2,
+				"filename": "d98ce330-8c1e-11ed-966e-1d832acf86e6.jpeg"
+			},
+			{
+				"id": "c5529182-ed21-4f9a-b31b-6bd0864be994",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/e5dae970-8c1e-11ed-966e-1d832acf86e6.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/e5dae970-8c1e-11ed-966e-1d832acf86e6.jpeg?s=1920",
+				"altText": "Mökin saunaan mahtuu jopa viisi henkilöä samaan aikaan.",
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 3,
+				"filename": "e5dae970-8c1e-11ed-966e-1d832acf86e6.jpeg"
+			}
+		],
+		"productPricings": [
+			{
+				"fromPrice": 180.0,
+				"toPrice": 290.0,
+				"pricingType": "chargeable",
+				"pricingUnit": "day"
+			}
+		],
+		"socialMedia": {
+			"socialMediaLinks": [
+				{
+					"linkType": "facebook",
+					"verifiedLink": {
+						"url": "https://www.facebook.com/kristalliranta"
+					}
+				},
+				{
+					"linkType": "instagram",
+					"verifiedLink": {
+						"url": "https://www.instagram.com/kristalliranta"
+					}
+				},
+				{
+					"linkType": "youtube",
+					"verifiedLink": {
+						"url": "https://www.youtube.com/watch?v=MS1qCi31wKk&t=9s"
+					}
+				}
+			]
+		},
+		"businessHours": {
+			"default": [
+				{
+					"weekday": "monday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "tuesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "wednesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "thursday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "friday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "saturday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "sunday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				}
+			],
+			"exceptions": []
+		},
+		"productAvailableMonths": [
+			{
+				"month": "january"
+			},
+			{
+				"month": "february"
+			},
+			{
+				"month": "march"
+			},
+			{
+				"month": "april"
+			},
+			{
+				"month": "may"
+			},
+			{
+				"month": "june"
+			},
+			{
+				"month": "july"
+			},
+			{
+				"month": "august"
+			},
+			{
+				"month": "september"
+			},
+			{
+				"month": "october"
+			},
+			{
+				"month": "november"
+			},
+			{
+				"month": "december"
+			}
+		],
+		"productDuration": [],
+		"productCapacities": [],
+		"productAvailabilityLanguages": [],
+		"productCertificates": [],
+		"productVideos": [],
+		"productTags": [
+			{
+				"tag": "cottages_villas"
+			}
+		],
+		"productTargetGroups": [
+			{
+				"targetGroupId": "b2c"
+			},
+			{
+				"targetGroupId": "b2b"
+			}
+		]
+	},
+	{
+		"id": "6c5d74e6-7838-4c87-9622-4ee7163505f9",
+		"type": "experience",
+		"updatedAt": "2023-08-15T04:03:40.08515+00:00",
+		"accessible": false,
+		"company": {
+			"businessName": "Pyhäjärviseudun kalastusretket",
+			"officialName": "Pyhäjärviseudun Kalastusretket",
+			"websiteUrl": "https://www.pyhajarviseudunkalastusretket.fi"
+		},
+		"contactDetails": [
+			{
+				"email": "yrittaja@example.com",
+				"phone": "+358400000003"
+			}
+		],
+		"postalAddresses": [
+			{
+				"streetName": "Viskaalinkuja 1 A2",
+				"postalCode": "27840",
+				"city": "Köyliö",
+				"location": "(61.0775129,22.3827898)",
+				"postalArea": {
+					"cityCode": "783"
+				}
+			}
+		],
+		"productInformations": [
+			{
+				"language": "en",
+				"name": "Fishing day with guide",
+				"description": "Whole day fishing trip with a professional guide! Day contains gears (not clothing), food and everything else you need! \n\nFishing you can choose from: \n- shore fishing (perch, pike)\n- fishing with livescope (pike, Zander) \n- jigging from boat (pike, perch, Zander) \n- modern pikefishing (pike) \n\nDay is 6-8h long and it contains 1hr lunch break! \n\n1-3 persons. Target lake is Lake Köyliö. ",
+				"url": "https://www.pyhajarviseudunkalastusretket.fi",
+				"webshopUrl": null
+			},
+			{
+				"language": "fi",
+				"name": "Kalastuspäivä oppaan kanssa",
+				"description": "Kalastuspäivä oppaan kanssa sisältää kalastusvälineet, pelastusliivit ja kaiken muun tarvittavan (ei vaatetusta). Koulutettu ammattiopas on veneessä kokoajan. \n\nKalastusmahdollisuudet ovat: \nRantakalastus, täsmäkalastus, jigaus ja moderni hauen sokkokalastus\n\n1-3 hlö. 6-8 h sisältäen ruokatauon",
+				"url": "https://www.pyhajarviseudunkalastusretket.fi",
+				"webshopUrl": null
+			}
+		],
+		"productImages": [
+			{
+				"id": "e14cfb0a-cfb0-4866-b126-a2642ae0a5db",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40ce9eb0-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40ce9eb0-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Riku Rajala",
+				"coverPhoto": false,
+				"orderIndex": 0,
+				"filename": "40ce9eb0-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "cf0ad861-3115-4474-a774-2b01493c6bf4",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40cf3af0-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40cf3af0-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Niilo Härkälä ",
+				"coverPhoto": true,
+				"orderIndex": 1,
+				"filename": "40cf3af0-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "8c62fb95-8c6c-403e-9836-2bce8f7629ba",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40cf8910-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40cf8910-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Ilpo Suomela ",
+				"coverPhoto": false,
+				"orderIndex": 2,
+				"filename": "40cf8910-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "51a8891b-61cd-4d1e-850a-51eed60ff4ca",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40cfb020-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40cfb020-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Niilo Härkälä ",
+				"coverPhoto": false,
+				"orderIndex": 3,
+				"filename": "40cfb020-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "849ccf16-e90d-40c1-9bc7-f1c6eda05471",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40cfd730-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40cfd730-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Matias Jalava ",
+				"coverPhoto": false,
+				"orderIndex": 4,
+				"filename": "40cfd730-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "37a337f4-018c-477a-97eb-e0cc54c969ce",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40cfd731-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40cfd731-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Riku rajala",
+				"coverPhoto": false,
+				"orderIndex": 5,
+				"filename": "40cfd731-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "5fc388f5-cebd-4f21-8c49-2627e4bde904",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40d02550-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40d02550-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Niilo Härkälä ",
+				"coverPhoto": false,
+				"orderIndex": 6,
+				"filename": "40d02550-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "5b013683-d4c1-49ca-9597-82e209380d76",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40d04c60-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40d04c60-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Niilo Härkälä ",
+				"coverPhoto": false,
+				"orderIndex": 7,
+				"filename": "40d04c60-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			},
+			{
+				"id": "5bea1478-05e1-4c57-bc77-fc0d643e3d96",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/40d07370-cd3f-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/40d07370-cd3f-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Niilo Härkälä ",
+				"coverPhoto": false,
+				"orderIndex": 8,
+				"filename": "40d07370-cd3f-11ed-8fb6-cd05a147400e.jpeg"
+			}
+		],
+		"productPricings": [
+			{
+				"fromPrice": 110.0,
+				"toPrice": 550.0,
+				"pricingType": "chargeable",
+				"pricingUnit": "person"
+			}
+		],
+		"socialMedia": null,
+		"businessHours": {
+			"default": [
+				{
+					"weekday": "monday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "tuesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "wednesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "thursday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "friday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "saturday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "sunday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				}
+			],
+			"exceptions": []
+		},
+		"productAvailableMonths": [
+			{
+				"month": "may"
+			},
+			{
+				"month": "june"
+			},
+			{
+				"month": "july"
+			},
+			{
+				"month": "august"
+			},
+			{
+				"month": "september"
+			},
+			{
+				"month": "october"
+			},
+			{
+				"month": "november"
+			}
+		],
+		"productDuration": [
+			{
+				"weeks": 0,
+				"days": 0,
+				"hours": 8,
+				"minutes": 0
+			}
+		],
+		"productCapacities": [
+			{
+				"min": 1,
+				"max": 3
+			}
+		],
+		"productAvailabilityLanguages": [
+			{
+				"language": "en"
+			},
+			{
+				"language": "fi"
+			}
+		],
+		"productCertificates": [],
+		"productVideos": [],
+		"productTags": [
+			{
+				"tag": "fishing_hunting"
+			}
+		],
+		"productTargetGroups": [
+			{
+				"targetGroupId": "b2c"
+			},
+			{
+				"targetGroupId": "b2b"
+			}
+		]
+	},
+	{
+		"id": "c6900dcc-0ae7-436b-9dc7-18c086a118b2",
+		"type": "accommodation",
+		"updatedAt": "2026-06-01T10:23:51.846522+00:00",
+		"accessible": false,
+		"company": {
+			"businessName": "Kristalliranta",
+			"officialName": "Cafeija Oy",
+			"websiteUrl": "https://www.kristalliranta.fi"
+		},
+		"contactDetails": [
+			{
+				"email": "info@example.com",
+				"phone": "+358 40 000 0001"
+			}
+		],
+		"postalAddresses": [
+			{
+				"streetName": "Säkyläntie 275",
+				"postalCode": "27800",
+				"city": "Säkylä",
+				"location": "(60.9439924,22.4161958)",
+				"postalArea": {
+					"cityCode": "783"
+				}
+			}
+		],
+		"productInformations": [
+			{
+				"language": "en",
+				"name": "Family Cottage",
+				"description": "Family cottages are used for accommodation all year round. The cabins share a one common outer wall, but there is no access between cabins. The terraces face the Pyhäjärvi coast. From the terrace of one cottage you cannot see directly to the terrace of the other cottage. \n\nKristalliranta has a total of 12 family cottages. You can also take a pet with you to the family cabin for an additional fee. Family cottages are mainly suitable for 4 people. ",
+				"url": "https://www.kristalliranta.fi/en-gb/majoitus",
+				"webshopUrl": "https://kristalliranta.johku.com/en_US/perhemokit"
+			}
+		],
+		"productImages": [
+			{
+				"id": "4484a56e-b670-46ee-85bd-39c58d7ea8ba",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65ee3440-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65ee3440-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": "Cottage in Säkylä",
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 0,
+				"filename": "65ee3440-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "80121daf-0d7b-49e1-8e66-cc6f0f6fe212",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65eef790-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65eef790-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": "rent a cottage in säkylä",
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 1,
+				"filename": "65eef790-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "4e1556c1-789e-4103-8ff1-14fe5a0c6d8e",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65ef1ea0-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65ef1ea0-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": "accommodate säkylä",
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 2,
+				"filename": "65ef1ea0-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "632bd5b6-b511-45c7-8022-7b653c78bbb5",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65ef45b0-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65ef45b0-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": "Lakeview Säkylä",
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 3,
+				"filename": "65ef45b0-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "78c99684-e53d-48d7-af7e-b0d35778e202",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65ef6cc0-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65ef6cc0-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 4,
+				"filename": "65ef6cc0-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "f3b716e8-faa7-43bc-b0e4-d75effc9e6c2",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65ef93d0-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65ef93d0-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 5,
+				"filename": "65ef93d0-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "6cbf1c35-5b90-42eb-b6a3-f7a52386ee61",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65ef93d1-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65ef93d1-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristsalliranta",
+				"coverPhoto": false,
+				"orderIndex": 6,
+				"filename": "65ef93d1-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "35c7d67e-2480-4c99-8c05-33354d0d920b",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65efe1f0-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65efe1f0-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 7,
+				"filename": "65efe1f0-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "770c0bb9-fd13-415c-b767-3bd1e4c0a68f",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65efe1f1-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65efe1f1-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 8,
+				"filename": "65efe1f1-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "87ada4b6-a432-48a2-a313-e0d98ff8e86e",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65f00900-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65f00900-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 9,
+				"filename": "65f00900-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "966e842d-aca8-43ba-8599-4b2bc823e955",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65f00901-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65f00901-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 10,
+				"filename": "65f00901-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "f6248999-cf1a-4f82-b8dc-02840913c423",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65f03010-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65f03010-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": true,
+				"orderIndex": 11,
+				"filename": "65f03010-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			},
+			{
+				"id": "d954c26f-9e6e-4601-8676-b3691a029747",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/65f05720-ad1d-11ed-9920-61ca39c2fac5.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/65f05720-ad1d-11ed-9920-61ca39c2fac5.jpeg?s=1920",
+				"altText": null,
+				"copyright": "Kristalliranta",
+				"coverPhoto": false,
+				"orderIndex": 12,
+				"filename": "65f05720-ad1d-11ed-9920-61ca39c2fac5.jpeg"
+			}
+		],
+		"productPricings": [
+			{
+				"fromPrice": 120.0,
+				"toPrice": 140.0,
+				"pricingType": "chargeable",
+				"pricingUnit": "day"
+			}
+		],
+		"socialMedia": {
+			"socialMediaLinks": [
+				{
+					"linkType": "facebook",
+					"verifiedLink": {
+						"url": "https://www.facebook.com/kristalliranta"
+					}
+				},
+				{
+					"linkType": "instagram",
+					"verifiedLink": {
+						"url": "https://www.instagram.com/kristalliranta"
+					}
+				},
+				{
+					"linkType": "youtube",
+					"verifiedLink": {
+						"url": "https://www.youtube.com/watch?v=MS1qCi31wKk&t=9s"
+					}
+				}
+			]
+		},
+		"businessHours": {
+			"default": [
+				{
+					"weekday": "monday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "tuesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "wednesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "thursday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "friday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "saturday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "sunday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				}
+			],
+			"exceptions": []
+		},
+		"productAvailableMonths": [
+			{
+				"month": "january"
+			},
+			{
+				"month": "february"
+			},
+			{
+				"month": "march"
+			},
+			{
+				"month": "april"
+			},
+			{
+				"month": "may"
+			},
+			{
+				"month": "june"
+			},
+			{
+				"month": "july"
+			},
+			{
+				"month": "august"
+			},
+			{
+				"month": "september"
+			},
+			{
+				"month": "october"
+			},
+			{
+				"month": "november"
+			},
+			{
+				"month": "december"
+			}
+		],
+		"productDuration": [],
+		"productCapacities": [],
+		"productAvailabilityLanguages": [],
+		"productCertificates": [],
+		"productVideos": [
+			{
+				"title": "Kristalliranta area",
+				"url": "https://www.youtube.com/watch?v=MS1qCi31wKk"
+			}
+		],
+		"productTags": [
+			{
+				"tag": "cottages_villas"
+			},
+			{
+				"tag": "pet_friendly"
+			}
+		],
+		"productTargetGroups": [
+			{
+				"targetGroupId": "b2c"
+			},
+			{
+				"targetGroupId": "b2b"
+			}
+		]
+	},
+	{
+		"id": "ef77d7bb-4deb-457c-9b41-255d845f48b4",
+		"type": "attraction",
+		"updatedAt": "2023-03-21T10:52:34.844184+00:00",
+		"accessible": true,
+		"company": {
+			"businessName": "Visit Säkylä",
+			"officialName": "Säkylän kunta",
+			"websiteUrl": "https://visitsakyla.fi"
+		},
+		"contactDetails": [
+			{
+				"email": "matkailu@example.com",
+				"phone": "+359400000004"
+			}
+		],
+		"postalAddresses": [
+			{
+				"streetName": "Rantatie 312",
+				"postalCode": "27800",
+				"city": "Säkylä",
+				"location": "(61.0480898067829,22.3378284507264)",
+				"postalArea": {
+					"cityCode": "783"
+				}
+			}
+		],
+		"productInformations": [
+			{
+				"language": "fi",
+				"name": "Säkylän kirkko",
+				"description": "Säkylän kirkko on vihitty 1776. Säkylän kirkko ja sen ympäristö on valtakunnallisesti tunnustettu merkittävänä rakennettu kulttuuriympäristönä.",
+				"url": "https://www.sakyla-koylionseurakunta.fi/kirkot-ja-tilat/kirkot/sakylan-kirkko",
+				"webshopUrl": null
+			}
+		],
+		"productImages": [
+			{
+				"id": "50206853-a68d-42e2-850d-c3963f7e91bd",
+				"originalUrl": "https://cdn-datahub.visitfinland.com/images/166303f0-c7d6-11ed-8fb6-cd05a147400e.jpeg",
+				"largeUrl": "https://cdn-datahub.visitfinland.com/images/166303f0-c7d6-11ed-8fb6-cd05a147400e.jpeg?s=1920",
+				"altText": "Säkylän kirkko kesällä",
+				"copyright": "Säkylä-Köyliön seurakunta",
+				"coverPhoto": true,
+				"orderIndex": 0,
+				"filename": "166303f0-c7d6-11ed-8fb6-cd05a147400e.jpeg"
+			}
+		],
+		"productPricings": [
+			{
+				"fromPrice": 0.0,
+				"toPrice": 0.0,
+				"pricingType": "free",
+				"pricingUnit": null
+			}
+		],
+		"socialMedia": null,
+		"businessHours": {
+			"default": [
+				{
+					"weekday": "monday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "tuesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "wednesday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "thursday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "friday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "saturday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				},
+				{
+					"weekday": "sunday",
+					"open": true,
+					"opens": null,
+					"closes": null
+				}
+			],
+			"exceptions": []
+		},
+		"productAvailableMonths": [
+			{
+				"month": "january"
+			},
+			{
+				"month": "february"
+			},
+			{
+				"month": "march"
+			},
+			{
+				"month": "april"
+			},
+			{
+				"month": "may"
+			},
+			{
+				"month": "june"
+			},
+			{
+				"month": "july"
+			},
+			{
+				"month": "august"
+			},
+			{
+				"month": "september"
+			},
+			{
+				"month": "october"
+			},
+			{
+				"month": "november"
+			},
+			{
+				"month": "december"
+			}
+		],
+		"productDuration": [],
+		"productCapacities": [],
+		"productAvailabilityLanguages": [],
+		"productCertificates": [],
+		"productVideos": [],
+		"productTags": [
+			{
+				"tag": "cultural_heritage"
+			}
+		],
+		"productTargetGroups": [
+			{
+				"targetGroupId": "b2c"
+			}
+		]
+	}
+]

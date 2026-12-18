@@ -1,0 +1,18 @@
+{
+	"name": "circleone-datahub",
+	"version": "0.2.0",
+	"description": "WordPress plugin: syncs Visit Finland DataHub products of one municipality into kohteet under the matkailusivu, with käsin lisätyt kohteet and machine translated language versions.",
+	"author": "CircleOne / Teemu Jönkkäri",
+	"license": "GPL-2.0-or-later",
+	"private": true,
+	"scripts": {
+		"test:php": "php tests/run.php",
+		"plugin-zip": "bin/build-zip.sh",
+		"env:start": "wp-env start",
+		"env:stop": "wp-env stop",
+		"env:cli": "wp-env run cli wp"
+	},
+	"devDependencies": {
+		"@wordpress/env": "^10.0.0"
+	}
+}

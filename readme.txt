@@ -1,0 +1,49 @@
+=== CircleOne DataHub-matkailukohteet ===
+Contributors: teemujonkkari
+Tags: visit finland, datahub, matkailu, kohteet
+Requires at least: 7.2
+Tested up to: 7.2
+Requires PHP: 8.4
+Stable tag: 0.2.0
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Tuo kunnan matkailukohteet Visit Finland DataHubista sivustolle matkailusivun alasivuiksi.
+
+== Description ==
+
+* Synkronoi kunnan (kuntakoodi) ja "tuo aina" -listan DataHub-kohteet: muutossynkronointi kahdesti päivässä, täysi synkronointi viikoittain ja napista. Tapahtumia ei tuoda.
+* Käsin lisätyt kohteet samoilla ACF-kentillä. DataHub-id:n antaminen tekee käsin lisätystä kohteesta DataHub-kohteen.
+* Kuvat mediakirjastoon, pääkuva artikkelikuvaksi.
+* Kieliversiot Polylang-postauksina, puuttuvat kielet Polylang Pron konekäännöksellä (DeepL).
+* Kohteet matkailusivun alla URL:ssa, Page List -lohkossa, wp_list_pages-listoissa ja murupolussa.
+
+Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
+
+== WP-CLI ==
+
+    wp vfd sync [--incremental] [--async]
+    wp vfd status
+    wp vfd ping
+    wp vfd translate [--dry-run] [--budget=<merkit>]
+    wp vfd log [--lines=<n>]
+
+== Teemalle ==
+
+* `vfd_get_travel_products( $lang = null )` palauttaa matkailusivun kohteet nykyisellä kielellä.
+* Suodatin `vfd_machine_translation_notice` muuttaa tai piilottaa konekäännösmerkinnän.
+* Toimintokoukku `vfd_sync_finished` ajetaan onnistuneen synkronoinnin lopussa.
+* Kenttien nimet (esim. `vfd_phone`, `vfd_prices`) ovat postauksen metakenttiä ja näkyvät GenerateBlocksin dynaamisissa tageissa.
+
+Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
+
+== Changelog ==
+
+= 0.2.0 =
+* Renamed to CircleOne DataHub-matkailukohteet. The plugin folder and main file are now circleone-datahub, so a site that has 0.1.0 installs this version as a new plugin: deactivate the old plugin, install and activate this one, then remove the old folder with `wp plugin delete wp-visitfinland-datahub`. Do not use the Delete link in wp-admin for the old plugin: it runs the old uninstall routine, which deletes the DataHub kohteet. Settings, kohteet and schedules stay as they are.
+* Security: values from DataHub are cleaned before they are saved. Names, text fields and image texts are stored as plain text, and links only when they are web addresses (http or https). Unchanged kohteet are rewritten once with the cleaned values.
+* Updates from GitHub releases.
+* Requires WordPress 7.2.
+
+= 0.1.0 =
+* Initial release.

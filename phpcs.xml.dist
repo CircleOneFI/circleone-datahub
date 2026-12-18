@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<ruleset name="circleone-datahub">
+	<description>WordPress Coding Standards for circleone-datahub: WordPress formatting for all PHP, and security, database, i18n and WordPress API rules for the plugin code. Tests stub WordPress on purpose, so only their formatting is checked.</description>
+
+	<file>circleone-datahub.php</file>
+	<file>uninstall.php</file>
+	<file>includes</file>
+	<file>tests</file>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<config name="minimum_wp_version" value="7.2"/>
+
+	<!-- Formatting and code style. -->
+	<rule ref="WordPress-Core">
+		<!-- The code always compares with === and !==, so Yoda order protects nothing and only hurts reading. -->
+		<exclude name="WordPress.PHP.YodaConditions"/>
+		<!-- $a ?: $b is plain PHP and clearer than spelling it out. -->
+		<exclude name="Universal.Operators.DisallowShortTernary"/>
+	</rule>
+	<!-- Test stubs keep WordPress's own function names (get_the_ID, PLL) and several small classes per file. -->
+	<rule ref="WordPress.NamingConventions.ValidFunctionName">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Files.OneObjectStructurePerFile">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<!-- Not used: WordPress-Docs (a docblock on every function and parameter) and WordPress-Extra's
+	     unused parameter check (hook callbacks have the signature WordPress gives them). -->
+
+	<!-- Security, database, i18n and WordPress API rules: plugin code only. -->
+	<rule ref="WordPress.Security">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.DB">
+		<exclude-pattern>tests/*</exclude-pattern>
+		<!-- Kohteet are found by post meta by design (ADR-0001) and there are few of them. -->
+		<exclude name="WordPress.DB.SlowDBQuery"/>
+	</rule>
+	<rule ref="WordPress.DateTime">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP">
+		<exclude-pattern>tests/*</exclude-pattern>
+		<exclude name="WordPress.PHP.YodaConditions"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="circleone-datahub"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="vfd"/>
+			</property>
+		</properties>
+		<!-- vfd is the plugin's prefix everywhere; renaming it is not worth the churn. -->
+		<exclude name="WordPress.NamingConventions.PrefixAllGlobals.ShortPrefixPassed"/>
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+</ruleset>

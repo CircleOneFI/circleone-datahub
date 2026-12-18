@@ -1,0 +1,267 @@
+{
+	"id": "98fe6ef7-57df-43ba-ba54-94792e524129",
+	"type": "attraction",
+	"updatedAt": "2025-04-04T08:06:17.411189+00:00",
+	"accessible": null,
+	"company": {
+		"businessName": "Huittisten kaupunki",
+		"officialName": "Huittisten kaupunki",
+		"websiteUrl": "https://www.huittinen.fi/"
+	},
+	"contactDetails": [
+		{
+			"email": "kaupunki@example.com",
+			"phone": "+358400000002"
+		}
+	],
+	"postalAddresses": [
+		{
+			"streetName": "Harjuntie 407",
+			"postalCode": "32610",
+			"city": "Säkylä",
+			"location": "(61.0040685,22.6727747)",
+			"postalArea": {
+				"cityCode": "102"
+			}
+		}
+	],
+	"productInformations": [
+		{
+			"language": "fi",
+			"name": "Harjureitti",
+			"description": "Harjureitti on luontokohde, joka tarjoaa monenlaisia mahdollisuuksia ulkoiluun ja luonnosta nauttimiseen. Reitistö sijaitsee Varsinais-Suomen ja Satakunnan raja-alueella, keskellä Lounais-Suomen ainoaa yhtenäistä harjujaksoa Säkylänharjun-Virttaankankaan alueella. Laajan alueen luonto on monimuotoista, ja harjumaisemien lisäksi reitillä voi päästä ihailemaan esimerkiksi Harjusinisiipiä, Telkkiä ja Leppälintuja.\n\nTalvisin alueella kulkee 28 kilometrin hiihtoreitti. Reitin varrella on useita laavuja, joissa on myös tulentekopaikka. Alueella on myös sauna ja erämajoittumismahdollisuus. Harjureitin kunnossapidosta vastaavat Loimaan ja Huittisten kaupungit sekä Oripään ja Säkylän kunnat\n\nPitkä, 32:n kilometrin pituinen Harjureitti koostuu useasta eri reitistä, joista kolmesta  on laadittu reittiesitteet Outdoors Satakunta- sivustolle. Harjureitille on myös useita eri lähtöpaikkoja, jotka löydät reitin nettisivulta. Myös koko reitin kartan sekä tiedot muista Harjureitin mahdollisuuksista, kuten taukopaikoista, löydät nettisivuilta.\n\n",
+			"url": "https://harjureitti.fi/",
+			"webshopUrl": null
+		},
+		{
+			"language": "en",
+			"name": "Harjureitti ",
+			"description": "Harjureitti is a hiking trail where you can enjoy the pure Finnish nature. The trail is 32 kilometers long and it has multiple starting points. You can choose your preferred starting point and get outdoors in unique ridge landscapes of Harjureitti.\n\nDuring winter, depending on the snow conditions, there is also a ski trail. Fourteen kilometers of the twenty-eight kilometres long trail is illuminated. The ski trail is suitable for beginners but it also offers a challenge for more experienced skiers.\n\nHarjureitti is situated in the border region between Southwest Finland and Satakunta. The ridge area trails are maintained by the towns of Loimaa and Huittinen and the municipalities of Oripää and Säkylä.\n\nThere is also several sheltlers along the trail where you can enjoy the nature and  light a fire. There is also an opportunity to rent a traditional finnish sauna. More detailed information about the shelters and the sauna can be found on the website linked below.\n\nYou can find three different routes and their maps on the Harjureitti website. From the website you can also read about nature and get up-to-date information about Harjureitti.",
+			"url": "https://harjureitti.fi/en/",
+			"webshopUrl": null
+		}
+	],
+	"productImages": [
+		{
+			"id": "c78b5422-0dd9-449f-b407-c0dfcc55fb93",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/63d05060-0c1f-11ee-ade7-6f23fa647532.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/63d05060-0c1f-11ee-ade7-6f23fa647532.jpeg?s=1920",
+			"altText": "A map of Harjureitti",
+			"copyright": "Harjureitti.fi",
+			"coverPhoto": false,
+			"orderIndex": 0,
+			"filename": "63d05060-0c1f-11ee-ade7-6f23fa647532.jpeg"
+		},
+		{
+			"id": "e3ffa501-fa60-444d-a25e-f5a0a3526871",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/1a04c6a0-1705-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/1a04c6a0-1705-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": "Lichen",
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 1,
+			"filename": "1a04c6a0-1705-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "04a0116f-48ca-4b56-8e7d-84dae8e3f497",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/21be50a0-1705-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/21be50a0-1705-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": "Pine forest",
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 2,
+			"filename": "21be50a0-1705-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "58f55ed3-bb03-4ccf-9c04-d14d9c57715f",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/1e7678a0-1705-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/1e7678a0-1705-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": "Fitness stairs",
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 3,
+			"filename": "1e7678a0-1705-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "1293f064-16fd-4148-b8dd-1d8d4c77a162",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/284ffc70-1705-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/284ffc70-1705-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": null,
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 4,
+			"filename": "284ffc70-1705-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "921bd370-1388-40e8-b830-3145799a0f52",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/2afbbb80-1705-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/2afbbb80-1705-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": null,
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 5,
+			"filename": "2afbbb80-1705-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "ef77a331-dd49-46a4-b101-f2050708d202",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/229707f0-1706-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/229707f0-1706-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": null,
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 6,
+			"filename": "229707f0-1706-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "666e4009-1843-4269-8006-87d08af21a52",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/f62ef820-1706-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/f62ef820-1706-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": null,
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 7,
+			"filename": "f62ef820-1706-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "51e43905-10d9-4d19-8e57-502b44d69d0a",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/1d0104c0-1707-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/1d0104c0-1707-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": null,
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": true,
+			"orderIndex": 8,
+			"filename": "1d0104c0-1707-11ee-aef2-f342e71dcccc.jpeg"
+		},
+		{
+			"id": "8b42ee66-416a-44ae-b12e-507b6748d4e5",
+			"originalUrl": "https://cdn-datahub.visitfinland.com/images/71d44250-1707-11ee-aef2-f342e71dcccc.jpeg",
+			"largeUrl": "https://cdn-datahub.visitfinland.com/images/71d44250-1707-11ee-aef2-f342e71dcccc.jpeg?s=1920",
+			"altText": null,
+			"copyright": "Huittisten kaupunki",
+			"coverPhoto": false,
+			"orderIndex": 9,
+			"filename": "71d44250-1707-11ee-aef2-f342e71dcccc.jpeg"
+		}
+	],
+	"productPricings": [
+		{
+			"fromPrice": 0.0,
+			"toPrice": 0.0,
+			"pricingType": "free",
+			"pricingUnit": null
+		}
+	],
+	"socialMedia": null,
+	"businessHours": {
+		"default": [
+			{
+				"weekday": "monday",
+				"open": true,
+				"opens": null,
+				"closes": null
+			},
+			{
+				"weekday": "tuesday",
+				"open": true,
+				"opens": null,
+				"closes": null
+			},
+			{
+				"weekday": "wednesday",
+				"open": true,
+				"opens": null,
+				"closes": null
+			},
+			{
+				"weekday": "thursday",
+				"open": true,
+				"opens": null,
+				"closes": null
+			},
+			{
+				"weekday": "friday",
+				"open": true,
+				"opens": null,
+				"closes": null
+			},
+			{
+				"weekday": "saturday",
+				"open": true,
+				"opens": null,
+				"closes": null
+			},
+			{
+				"weekday": "sunday",
+				"open": true,
+				"opens": null,
+				"closes": null
+			}
+		],
+		"exceptions": []
+	},
+	"productAvailableMonths": [
+		{
+			"month": "january"
+		},
+		{
+			"month": "february"
+		},
+		{
+			"month": "march"
+		},
+		{
+			"month": "april"
+		},
+		{
+			"month": "may"
+		},
+		{
+			"month": "june"
+		},
+		{
+			"month": "july"
+		},
+		{
+			"month": "august"
+		},
+		{
+			"month": "september"
+		},
+		{
+			"month": "october"
+		},
+		{
+			"month": "november"
+		},
+		{
+			"month": "december"
+		}
+	],
+	"productDuration": [],
+	"productCapacities": [],
+	"productAvailabilityLanguages": [],
+	"productCertificates": [],
+	"productVideos": [
+		{
+			"title": "Harjureitti ",
+			"url": "https://www.youtube.com/watch?v=0cBzPvG7EGU"
+		},
+		{
+			"title": "Harjureitti Winter",
+			"url": "https://www.youtube.com/watch?v=Q3M2KSkfcGI"
+		}
+	],
+	"productTags": [
+		{
+			"tag": "forests"
+		},
+		{
+			"tag": "natural_site"
+		}
+	],
+	"productTargetGroups": [
+		{
+			"targetGroupId": "b2c"
+		}
+	]
+}

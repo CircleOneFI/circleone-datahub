@@ -1,0 +1,268 @@
+<?php
+
+/**
+ * Kohteet in wp-admin: DataHub-kentät locked for DataHub-kohteet, the source
+ * column, the "Ilman kategoriaa" list and "Käännä uudelleen" for machine
+ * translated versions of käsin lisätyt kohteet.
+ *
+ * Editors create and edit kohteet with the same capabilities as posts.
+ *
+ * @package CircleOneDatahub
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class Vfd_Editor {
+
+	public const RETRANSLATE_ACTION = 'vfd_retranslate';
+	public const UNCATEGORIZED_VAR  = 'vfd_uncategorized';
+
+	public static function register(): void {
+		// save_post, not save_post_{$post_type}: ACF writes the form's fields on save_post at
+		// priority 10, after save_post_{$post_type}, and piilotus and propagation read them.
+		add_action( 'save_post', array( self::class, 'on_save' ), 20 );
+		add_filter( 'wp_insert_post_data', array( self::class, 'protect_datahub_text' ), 10, 2 );
+		add_filter( 'acf/prepare_field', array( self::class, 'prepare_field' ) );
+		add_filter( 'acf/pre_update_value', array( self::class, 'guard_datahub_value' ), 10, 4 );
+		add_action( 'add_meta_boxes_' . Vfd_Store::POST_TYPE, array( self::class, 'add_meta_boxes' ) );
+		add_action( 'enqueue_block_editor_assets', array( self::class, 'enqueue_editor_lock' ) );
+		add_action( 'admin_head-post.php', array( self::class, 'locked_field_styles' ) );
+		add_action( 'admin_post_' . self::RETRANSLATE_ACTION, array( self::class, 'handle_retranslate' ) );
+		add_action( 'admin_notices', array( self::class, 'retranslate_notice' ) );
+
+		add_filter( 'manage_' . Vfd_Store::POST_TYPE . '_posts_columns', array( self::class, 'columns' ) );
+		add_action( 'manage_' . Vfd_Store::POST_TYPE . '_posts_custom_column', array( self::class, 'column_value' ), 10, 2 );
+		add_filter( 'views_edit-' . Vfd_Store::POST_TYPE, array( self::class, 'views' ) );
+		add_action( 'pre_get_posts', array( self::class, 'filter_uncategorized' ) );
+	}
+
+	private static function is_datahub( int $post_id ): bool {
+		return $post_id > 0 && Vfd_Source::of_post( $post_id ) === Vfd_Source::Datahub;
+	}
+
+	public static function on_save( int $post_id ): void {
+		if ( get_post_type( $post_id ) !== Vfd_Store::POST_TYPE || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+		Vfd_Store::after_editor_save( $post_id );
+		Vfd_Tree::flush_cache();
+	}
+
+	/** Title and description of a DataHub-kohde come from DataHub: an editor's save keeps them. */
+	public static function protect_datahub_text( array $data, array $postarr ): array {
+		$post_id = (int) ( $postarr['ID'] ?? 0 );
+		if ( Vfd_Store::$writing || ( $data['post_type'] ?? '' ) !== Vfd_Store::POST_TYPE || ! self::is_datahub( $post_id ) ) {
+			return $data;
+		}
+		$current = get_post( $post_id );
+		if ( $current ) {
+			$data['post_title']   = wp_slash( $current->post_title );
+			$data['post_content'] = wp_slash( $current->post_content );
+		}
+		return $data;
+	}
+
+	/** Lock DataHub-kentät of a DataHub-kohde; hide the lisälinkit that only käsin lisätyt kohteet have. */
+	public static function prepare_field( array|false $field ): array|false {
+		if ( ! is_array( $field ) ) {
+			return $field;
+		}
+		$post_id = (int) ( get_the_ID() ?: absint( wp_unslash( $_GET['post'] ?? 0 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads which post is being edited
+		$name    = (string) ( $field['_name'] ?? $field['name'] ?? '' );
+		if ( get_post_type( $post_id ) !== Vfd_Store::POST_TYPE ) {
+			return $field;
+		}
+		if ( $name === Vfd_Fields::SOURCE ) {
+			$field['value'] = Vfd_Source::of_post( $post_id )->value;
+			return $field;
+		}
+		if ( ! self::is_datahub( $post_id ) ) {
+			return $field;
+		}
+		if ( in_array( $name, Vfd_Fields::MANUAL_ONLY_FIELDS, true ) ) {
+			return false;
+		}
+		if ( in_array( $name, Vfd_Fields::DATAHUB_FIELDS, true ) || $name === Vfd_Fields::DATAHUB_ID ) {
+			// readonly/disabled only where ACF treats them as input attributes (a checkbox reads
+			// 'disabled' as a list of choices); everything else is locked by CSS and guard_datahub_value().
+			if ( in_array( $field['type'] ?? '', array( 'text', 'email', 'url', 'number', 'textarea' ), true ) ) {
+				$field['readonly'] = 1;
+			}
+			$field['wrapper']['class'] = trim( ( $field['wrapper']['class'] ?? '' ) . ' vfd-locked' );
+			$field['instructions']     = __( 'Tieto tulee DataHubista. Korjaa se DataHubissa.', 'circleone-datahub' );
+		}
+		return $field;
+	}
+
+	/** A form save never changes a DataHub-kenttä of a DataHub-kohde; the sync still can. */
+	public static function guard_datahub_value( mixed $check, mixed $value, int|string $post_id, array $field ): mixed {
+		if ( Vfd_Store::$writing || ! doing_action( 'acf/save_post' ) || ! is_numeric( $post_id ) || ! self::is_datahub( (int) $post_id ) ) {
+			return $check;
+		}
+		$name = (string) ( $field['name'] ?? '' );
+		if ( in_array( $name, Vfd_Fields::DATAHUB_FIELDS, true ) || in_array( $name, array( Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID ), true ) ) {
+			return true; // short-circuit: keep the stored value
+		}
+		return $check;
+	}
+
+	public static function locked_field_styles(): void {
+		echo '<style>.vfd-locked .acf-input{pointer-events:none;opacity:.75}.vfd-locked .acf-actions,.vfd-locked .acf-row-handle .acf-icon{display:none}</style>';
+	}
+
+	/** The block editor shows a DataHub-kohde's title and text read-only. */
+	public static function enqueue_editor_lock(): void {
+		$post_id = absint( wp_unslash( $_GET['post'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads which post is being edited
+		if ( get_post_type( $post_id ) !== Vfd_Store::POST_TYPE || ! self::is_datahub( $post_id ) ) {
+			return;
+		}
+		$message = __( 'Tämä kohde tulee Visit Finland DataHubista. Nimi, kuvaus ja DataHub-kentät päivittyvät synkronoinnissa, joten korjaa ne DataHubissa. Voit muuttaa kategorioita, lisätietoa ja piilotusta.', 'circleone-datahub' );
+		wp_register_style( 'vfd-editor-lock', false, array(), VFD_VERSION );
+		wp_enqueue_style( 'vfd-editor-lock' );
+		wp_add_inline_style( 'vfd-editor-lock', '.editor-styles-wrapper .wp-block-post-title,.editor-styles-wrapper .is-root-container{pointer-events:none;opacity:.8}' );
+		wp_register_script( 'vfd-editor-lock', false, array( 'wp-data', 'wp-notices', 'wp-dom-ready' ), VFD_VERSION, true );
+		wp_enqueue_script( 'vfd-editor-lock' );
+		wp_add_inline_script( 'vfd-editor-lock', 'wp.domReady(function(){wp.data.dispatch("core/notices").createNotice("info",' . wp_json_encode( $message ) . ',{isDismissible:false,id:"vfd-datahub"});});' );
+	}
+
+	/* ------------------------------------------------------------ meta boxes */
+
+	public static function add_meta_boxes( WP_Post $post ): void {
+		$mt = get_post_meta( $post->ID, Vfd_Store::META_MT, true );
+		if ( is_array( $mt ) && $mt ) {
+			add_meta_box( 'vfd-machine-translation', __( 'Konekäännös', 'circleone-datahub' ), array( self::class, 'render_mt_box' ), Vfd_Store::POST_TYPE, 'side', 'high' );
+		}
+		if ( self::is_datahub( $post->ID ) ) {
+			add_meta_box( 'vfd-datahub', __( 'DataHub', 'circleone-datahub' ), array( self::class, 'render_datahub_box' ), Vfd_Store::POST_TYPE, 'side', 'high' );
+		}
+	}
+
+	public static function render_datahub_box( WP_Post $post ): void {
+		echo '<p>' . esc_html__( 'Tämä kohde tulee DataHubista. Virheet korjataan DataHubissa, ja asiaton kohde piilotetaan.', 'circleone-datahub' ) . '</p>';
+		if ( Vfd_Store::is_departed( $post->ID ) ) {
+			echo '<p><strong>' . esc_html__( 'Kohde ei enää löydy DataHubista, joten se on piilotettu. Se palaa näkyviin, jos se palaa DataHubiin.', 'circleone-datahub' ) . '</strong></p>';
+		}
+		$run = (string) get_post_meta( $post->ID, Vfd_Store::META_RUN, true );
+		if ( $run !== '' ) {
+			/* translators: %s: date and time of the last sync */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Viimeksi synkronoitu: %s', 'circleone-datahub' ), substr( $run, 6, 2 ) . '.' . substr( $run, 4, 2 ) . '.' . substr( $run, 0, 4 ) . ' ' . substr( $run, 8, 2 ) . ':' . substr( $run, 10, 2 ) ) ) . '</p>';
+		}
+	}
+
+	public static function render_mt_box( WP_Post $post ): void {
+		$mt = (array) get_post_meta( $post->ID, Vfd_Store::META_MT, true );
+		/* translators: 1: source language code, 2: date and time */
+		echo '<p>' . esc_html( sprintf( __( 'Teksti on konekäännetty kielestä %1$s %2$s.', 'circleone-datahub' ), strtoupper( (string) ( $mt['source'] ?? '' ) ), wp_date( 'j.n.Y H:i', (int) ( $mt['at'] ?? 0 ) ) ) ) . '</p>';
+		if ( self::is_datahub( $post->ID ) ) {
+			echo '<p class="description">' . esc_html__( 'Käännös uusitaan automaattisesti, kun DataHubin teksti muuttuu.', 'circleone-datahub' ) . '</p>';
+			return;
+		}
+		if ( Vfd_Translations::source_changed( $post->ID ) ) {
+			echo '<p><strong>' . esc_html__( 'Suomenkielinen versio on muuttunut käännöksen jälkeen.', 'circleone-datahub' ) . '</strong></p>';
+		}
+		$url = wp_nonce_url( admin_url( 'admin-post.php?action=' . self::RETRANSLATE_ACTION . '&post=' . $post->ID ), self::RETRANSLATE_ACTION . '_' . $post->ID );
+		echo '<p><a class="button" href="' . esc_url( $url ) . '" onclick="return confirm(' . esc_attr( wp_json_encode( __( 'Käännös korvaa tämän kieliversion nimen, kuvauksen, lisätietoa ja lisälinkkien otsikot. Jatketaanko?', 'circleone-datahub' ) ) ) . ')">' . esc_html__( 'Käännä uudelleen', 'circleone-datahub' ) . '</a></p>';
+	}
+
+	public static function handle_retranslate(): void {
+		$post_id = absint( wp_unslash( $_GET['post'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- check_admin_referer() on the next line
+		check_admin_referer( self::RETRANSLATE_ACTION . '_' . $post_id );
+		if ( ! current_user_can( 'edit_post', $post_id ) || get_post_type( $post_id ) !== Vfd_Store::POST_TYPE ) {
+			wp_die( esc_html__( 'Sinulla ei ole oikeutta muokata tätä kohdetta.', 'circleone-datahub' ), 403 );
+		}
+		$result = Vfd_Translations::retranslate( $post_id );
+		$status = is_wp_error( $result ) ? 'error:' . rawurlencode( $result->get_error_message() ) : 'ok';
+		wp_safe_redirect( add_query_arg( 'vfd_retranslated', $status, get_edit_post_link( $post_id, 'url' ) ) );
+		exit;
+	}
+
+	public static function retranslate_notice(): void {
+		$status = isset( $_GET['vfd_retranslated'] ) ? sanitize_text_field( wp_unslash( $_GET['vfd_retranslated'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $status === '' ) {
+			return;
+		}
+		if ( $status === 'ok' ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Kieliversio käännettiin uudelleen.', 'circleone-datahub' ) . '</p></div>';
+		} else {
+			/* translators: %s: error message */
+			echo '<div class="notice notice-error"><p>' . esc_html( sprintf( __( 'Käännös epäonnistui: %s', 'circleone-datahub' ), rawurldecode( substr( $status, 6 ) ) ) ) . '</p></div>';
+		}
+	}
+
+	/* ------------------------------------------------------------ list table */
+
+	public static function columns( array $columns ): array {
+		$out = array();
+		foreach ( $columns as $key => $label ) {
+			$out[ $key ] = $label;
+			if ( $key === 'title' ) {
+				$out['vfd_source'] = __( 'Lähde', 'circleone-datahub' );
+			}
+		}
+		return $out;
+	}
+
+	public static function column_value( string $column, int $post_id ): void {
+		if ( $column !== 'vfd_source' ) {
+			return;
+		}
+		$labels = array( Vfd_Source::of_post( $post_id )->label() );
+		if ( Vfd_Store::is_departed( $post_id ) ) {
+			$labels[] = __( 'poistunut DataHubista', 'circleone-datahub' );
+		}
+		if ( Vfd_Store::is_hidden( $post_id ) ) {
+			$labels[] = __( 'piilotettu', 'circleone-datahub' );
+		}
+		if ( get_post_meta( $post_id, Vfd_Store::META_MACHINE_TRANSLATED, true ) ) {
+			$labels[] = Vfd_Translations::source_changed( $post_id ) ? __( 'konekäännetty, suomenkielinen muuttunut', 'circleone-datahub' ) : __( 'konekäännetty', 'circleone-datahub' );
+		}
+		echo esc_html( implode( ', ', $labels ) );
+	}
+
+	/** "Ilman kategoriaa (n)" above the list of kohteet. */
+	public static function views( array $views ): array {
+		$count                      = (int) ( new WP_Query(
+			array(
+				'post_type'              => Vfd_Store::POST_TYPE,
+				'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'posts_per_page'         => 1,
+				'fields'                 => 'ids',
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'tax_query'              => array(
+					array(
+						'taxonomy' => Vfd_Store::TAXONOMY,
+						'operator' => 'NOT EXISTS',
+					),
+				), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			)
+		) )->found_posts;
+		$current                    = ! empty( $_GET[ self::UNCATEGORIZED_VAR ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$url                        = add_query_arg(
+			array(
+				'post_type'             => Vfd_Store::POST_TYPE,
+				self::UNCATEGORIZED_VAR => 1,
+			),
+			admin_url( 'edit.php' )
+		);
+		$views['vfd_uncategorized'] = sprintf( '<a href="%s"%s>%s <span class="count">(%d)</span></a>', esc_url( $url ), $current ? ' class="current" aria-current="page"' : '', esc_html__( 'Ilman kategoriaa', 'circleone-datahub' ), $count );
+		return $views;
+	}
+
+	public static function filter_uncategorized( WP_Query $query ): void {
+		if ( ! is_admin() || ! $query->is_main_query() || $query->get( 'post_type' ) !== Vfd_Store::POST_TYPE || empty( $_GET[ self::UNCATEGORIZED_VAR ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		$query->set(
+			'tax_query',
+			array(
+				array(
+					'taxonomy' => Vfd_Store::TAXONOMY,
+					'operator' => 'NOT EXISTS',
+				),
+			)
+		);
+	}
+}

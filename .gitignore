@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+.env.dev
+!.env.example
+
+# OS / editor
+.DS_Store
+.claude/
+.vscode/
+.cursor/
+
+# Local reference material (not part of the plugin)
+*.pdf
+*.xlsx
+Tags.json
+datahub-api-nodejs-example/
+
+# Dependencies
+node_modules/
+vendor/
+
+# Build output
+/circleone-datahub.zip
