@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.5
+Stable tag: 0.7.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,11 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.6 =
+* An editor's save of a kohde writes only to that kohde's own language versions: for a DataHub-kohde the versions the sync made, for a käsin lisätty kohde those of the same author, its source and the versions translated from it. A post another user linked with Polylang no longer gets its shared fields, kategoriat, piilotus or DataHub-id.
+* "Käännä uudelleen" translates the source only when its text is public or the user may edit it, and never from the trash.
+* A käsin lisätty kohde moved to the trash, unpublished or hidden while a sync runs gets no new language versions.
 
 = 0.7.5 =
 * A language version machine translated for a käsin lisätty kohde belongs to the author of its source version, who may then correct and hide it. Before, versions created by cron had no author, so only a toimittaja could change them. Versions of DataHub-kohteet still belong to no user.

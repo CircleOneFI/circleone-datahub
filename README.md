@@ -320,7 +320,9 @@ DataHub-id ja lähde ratkaisevat, mihin DataHubin tuotteeseen synkronointi kohte
 
 ### Kieliversiot
 
-Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjä saa muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna. Kun ajastettu kieliversio julkaistaan, lisäosa toimii version kirjoittajan oikeuksin.
+Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjä saa muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna.
+
+Tallennus koskee vain kohteen omia kieliversioita. DataHub-kohteessa ne ovat synkronoinnin luomat versiot. Käsin lisätyssä kohteessa omia ovat saman kirjoittajan versiot, lähdeversio ja siitä konekäännetyt versiot. Avustaja voi Polylangissa linkittää oman kohteensa toisen kohteen kieliversioksi, mutta kun toimittaja tallentaa tai julkaisee avustajan kohteen, tallennus ei kopioi mitään siihen vieraaseen versioon, ei myöskään DataHub-id:tä. Toisen käyttäjän käsin tekemä kieliversio jää siksi tallennuksen ulkopuolelle, ja toimittaja päivittää sen itse. Kun ajastettu kieliversio julkaistaan, lisäosa toimii version kirjoittajan oikeuksin. Synkronointi luo puuttuvia kieliversioita vain julkaistulle, piilottamattomalle kohteelle ja tarkistaa tämän uudelleen juuri ennen käännöstä, joten synkronoinnin aikana roskakoriin siirretty kohde ei saa uusia versioita.
 
 Käsin lisätyn kohteen konekäännetyt kieliversiot saavat kirjoittajaksi suomenkielisen version kirjoittajan, joten hän voi korjata ja piilottaa ne itse. Ennen versiota 0.7.5 luoduilla versioilla ei ole kirjoittajaa, joten niitä voi muokata vain toimittaja. Kirjoittajan voi vaihtaa kohdelistan pikamuokkauksella. DataHub-kohteilla ja niiden kieliversioilla ei ole kirjoittajaa, koska synkronointi omistaa ne.
 
@@ -331,7 +333,7 @@ Polylangissa kuka tahansa, joka saa muokata postausta, voi linkittää sen toise
 - **Kohteet**: DataHub-kohteen kieliversioita ovat vain postaukset, joissa on itsessään kohteen DataHub-id ja joihin synkronointi on kirjoittanut. Kohteeseen linkitetty vieras postaus ei saa kohteen tietoja eikä tule synkronoinnin ylikirjoittamaksi.
 - **Kuvat**: kuvan kieliversio on Polylang-ryhmän rivi, jolla on sama tiedosto kuin alkuperäisellä. Ryhmään linkitettyä vierasta kuvaa ei käytetä eikä poisteta.
 - **Matkailusivu**: asetuksissa valitaan oletuskielen matkailusivu. Muiden kielten sivut lukitaan, kun ne löytyvät ensimmäisen kerran. Sen jälkeen ne vaihtuvat vain, kun ylläpitäjä tallentaa asetukset. Jos vaihdat matkailusivun kieliversiota, tallenna asetukset sen jälkeen.
-- **Käännä uudelleen** kirjoittaa vain siihen kieliversioon, jossa painiketta painettiin, ja vain jos se on yhä lähdeversion kieliversio.
+- **Käännä uudelleen** kirjoittaa vain siihen kieliversioon, jossa painiketta painettiin, ja vain jos se on yhä lähdeversion kieliversio. Se kääntää lähdeversion vain, jos lähde on julkaistu ilman salasanaa tai käyttäjä saa muokata sitä. Näin version entinen omistaja ei saa toisen käyttäjän julkaisematonta tekstiä, jos toimittaja on vaihtanut lähteen kirjoittajan.
 
 ### Konekäännös
 
