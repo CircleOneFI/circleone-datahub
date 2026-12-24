@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.2
+Stable tag: 0.7.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,11 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.3 =
+* "Käännä uudelleen" respects Polylang Pro's machine translation capability: on a site that restricts machine translation by role (`PLL_ENABLE_MACHINE_TRANSLATION_CAPABILITIES`), a user without `machine_translate` sees no button and is refused.
+* An address field of a kohde, repeater rows included, keeps only an http or https address whoever writes it; the form says why another address is refused.
+* WordPress's Custom Fields box never writes a field of a kohde, whatever the ACF Pro version.
 
 = 0.7.2 =
 * Product pages are fetched by the last id of the previous page, not by an offset, so a product that leaves or arrives during a run no longer pushes another product past a page and makes it poistunut.
