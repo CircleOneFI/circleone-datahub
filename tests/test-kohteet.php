@@ -226,6 +226,51 @@ test(
 	}
 );
 
+test(
+	'käsin lisätty: a DataHub-id makes every language version of it a version of the DataHub-kohde',
+	function () {
+		sync_setup( sakyla_products() );
+		$fi = manual_kohde( 'Kirkko', 'fi' );
+		$en = manual_kohde( 'Church', 'en' );
+		Vfd_Lang::link(
+			array(
+				'fi' => $fi,
+				'en' => $en,
+			)
+		);
+		log_in( 'editor' );
+		editor_saves( $fi, array( Vfd_Fields::DATAHUB_ID => CHURCH ) );
+		log_out();
+		run_sync();
+
+		$group = Vfd_Store::group( CHURCH );
+		assert_same( array( $fi, $en ), array( $group['fi'], $group['en'] ) );
+		assert_same( 'datahub', field( $en, Vfd_Fields::SOURCE ) );
+		assert_same( 5, count( kohteet( 'en' ) ), 'no duplicate' );
+	}
+);
+
+test(
+	'käsin lisätty: a DataHub-id reaches only the language versions its user may edit',
+	function () {
+		sync_setup( sakyla_products() );
+		$fi   = manual_kohde( 'Kirkko', 'fi' );
+		$en   = manual_kohde( 'Church', 'en' );
+		$user = log_in( 'contributor' );
+		written_by( $fi, $user, 'draft' );
+		Vfd_Lang::link(
+			array(
+				'fi' => $fi,
+				'en' => $en,
+			)
+		);
+		editor_saves( $fi, array( Vfd_Fields::DATAHUB_ID => CHURCH ) );
+
+		assert_same( CHURCH, field( $fi, Vfd_Fields::DATAHUB_ID ) );
+		assert_same( '', (string) field( $en, Vfd_Fields::DATAHUB_ID ), 'the published English version of another user' );
+	}
+);
+
 /* ---------------------------------------------------------------- kategoriat (#12) */
 
 test(

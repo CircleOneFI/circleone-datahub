@@ -154,6 +154,14 @@ final class Vfd_Store {
 	/**
 	 * Language versions of a DataHub product, trashed ones included.
 	 *
+	 * Only kohteet that carry the product id themselves are versions, and once
+	 * the sync has written any of them (the protected run meta), only those.
+	 * Any user who may edit a post can link it to others with Polylang or type
+	 * an id into its field, and the sync writes to the group as the site.
+	 * Polylang links therefore never add a version, and a kohde that only
+	 * claims the id takes no trashed or missing version's place. Before the
+	 * first import a käsin lisätty kohde with the id is adopted.
+	 *
 	 * @return array<string, int> lang => post id
 	 */
 	public static function group( string $datahub_id ): array {
@@ -161,17 +169,18 @@ final class Vfd_Store {
 		if ( $datahub_id === '' ) {
 			return array();
 		}
-		$group = array();
-		foreach ( self::query(
+		$posts  = self::query(
 			array(
 				'meta_key'   => Vfd_Fields::DATAHUB_ID,
 				'meta_value' => $datahub_id,
 			)
-		) as $post_id ) {
-			foreach ( Vfd_Lang::translations( $post_id ) as $lang => $id ) {
-				if ( ! isset( $group[ $lang ] ) || ( get_post_status( $group[ $lang ] ) === 'trash' && get_post_status( $id ) !== 'trash' ) ) {
-					$group[ $lang ] = $id;
-				}
+		);
+		$synced = array_filter( $posts, static fn( $id ) => (string) get_post_meta( $id, self::META_RUN, true ) !== '' );
+		$group  = array();
+		foreach ( $synced ?: $posts as $post_id ) {
+			$lang = Vfd_Lang::of_post( $post_id );
+			if ( ! isset( $group[ $lang ] ) || ( get_post_status( $group[ $lang ] ) === 'trash' && get_post_status( $post_id ) !== 'trash' ) ) {
+				$group[ $lang ] = $post_id;
 			}
 		}
 		return $group;
@@ -466,7 +475,8 @@ final class Vfd_Store {
 
 	/**
 	 * Everything that follows an editor's save of a kohde: a new kohde is a
-	 * käsin lisätty kohde, the DataHub-id is normalised, the post sits under
+	 * käsin lisätty kohde, the DataHub-id is normalised and reaches the
+	 * language versions of a käsin lisätty kohde, the post sits under
 	 * its matkailusivu, paikalliset kentät and piilotus reach every language
 	 * version, and a käsin lisätty kohde shares its kielestä riippumattomat
 	 * kentät from the default language version.
@@ -481,9 +491,18 @@ final class Vfd_Store {
 			if ( $source === '' ) {
 				update_field( Vfd_Fields::key( Vfd_Fields::SOURCE ), Vfd_Source::Manual->value, $post_id );
 			}
-			$id = (string) get_post_meta( $post_id, Vfd_Fields::DATAHUB_ID, true );
-			if ( $id !== strtolower( trim( $id ) ) ) {
-				update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), strtolower( trim( $id ) ), $post_id );
+			$id         = (string) get_post_meta( $post_id, Vfd_Fields::DATAHUB_ID, true );
+			$datahub_id = strtolower( trim( $id ) );
+			if ( $id !== $datahub_id ) {
+				update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), $datahub_id, $post_id );
+			}
+			if ( $datahub_id !== '' && Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual ) {
+				// group() takes only kohteet that carry the id, so a käsin lisätty kohde brings the versions its user may edit.
+				foreach ( self::versions( $post_id ) as $id ) {
+					if ( $id !== $post_id && self::may_edit( $id ) && get_post_status( $id ) !== 'trash' && Vfd_Source::of_post( $id ) === Vfd_Source::Manual ) {
+						update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), $datahub_id, $id );
+					}
+				}
 			}
 			$parent = Vfd_Travel_Page::page_id( Vfd_Lang::of_post( $post_id ) );
 			if ( (int) get_post( $post_id )->post_parent !== $parent ) {

@@ -199,6 +199,11 @@ function log_in( string $role ): int {
 	return $next;
 }
 
+/** No user from here on: cron, or WP-CLI without --user. */
+function log_out(): void {
+	$GLOBALS['wpt']['user'] = null;
+}
+
 /** Make a user the author of a post, as when they wrote it. */
 function written_by( int $post_id, int $user_id, ?string $status = null ): void {
 	$GLOBALS['wpt']['posts'][ $post_id ]->post_author = $user_id;

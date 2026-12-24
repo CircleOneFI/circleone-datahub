@@ -89,3 +89,78 @@ test(
 		assert_same( 'pending', get_post( $en )->post_status );
 	}
 );
+
+/* ---------------------------------------------------------------- the sync acts as the site */
+
+test(
+	'oikeudet: a Polylang link a contributor adds to a DataHub-kohde does not make the sync write to other posts',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		run_sync();
+		$group = Vfd_Store::group( SUP );
+		$page  = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Sivu',
+				'post_content' => '<p>Sivun teksti</p>',
+			)
+		);
+		pll_set_post_language( $page, 'en' );
+		$user = log_in( 'contributor' );
+		$own  = manual_kohde( 'Oma luonnos', 'uk' );
+		written_by( $own, $user, 'draft' );
+		Vfd_Lang::link(
+			array(
+				'uk' => $own,
+				'fi' => $group['fi'],
+				'en' => $page,
+			)
+		); // what Polylang saves for the contributor: it checks the language of the linked posts only
+		log_out();
+
+		run_sync();
+
+		assert_same( $group, Vfd_Store::group( SUP ) );
+		assert_same( 'Sivu', get_post( $page )->post_title );
+		assert_same( '<p>Sivun teksti</p>', get_post( $page )->post_content );
+		assert_same( '', get_post_meta( $page, Vfd_Fields::SOURCE, true ) );
+		assert_same( 'manual', field( $own, Vfd_Fields::SOURCE ) );
+		foreach ( array( 'en', 'uk' ) as $lang ) {
+			assert_same( 'publish', get_post( $group[ $lang ] )->post_status, $lang );
+			assert_same( false, Vfd_Store::is_departed( $group[ $lang ] ), $lang );
+		}
+	}
+);
+
+test(
+	'oikeudet: a DataHub-id a contributor types into their own kohde does not take a trashed version\'s place',
+	function () {
+		sync_setup( array( fixture( METSO ) ) );
+		run_sync();
+		editor_saves( kohde( METSO )->ID, array( Vfd_Fields::EXTRA_INFO => '<p>Toimittajan teksti</p>' ) );
+		run_sync( Vfd_Sync_Mode::Incremental );
+		$group = Vfd_Store::group( METSO );
+		$extra = array_map( static fn( $id ) => field( $id, Vfd_Fields::EXTRA_INFO ), $group );
+		wp_trash_post( $group['fi'] );
+		$user = log_in( 'contributor' );
+		$own  = manual_kohde( 'Oma kohde', 'fi' );
+		written_by( $own, $user, 'pending' );
+		editor_saves(
+			$own,
+			array(
+				Vfd_Fields::DATAHUB_ID => METSO,
+				Vfd_Fields::EXTRA_INFO => '<p>Contributorin teksti</p>',
+			)
+		);
+		log_out();
+
+		run_sync();
+
+		assert_same( $group, Vfd_Store::group( METSO ) );
+		assert_same( 'manual', field( $own, Vfd_Fields::SOURCE ) );
+		foreach ( array( 'en', 'uk' ) as $lang ) {
+			assert_same( $extra[ $lang ], field( $group[ $lang ], Vfd_Fields::EXTRA_INFO ), $lang );
+		}
+	}
+);
