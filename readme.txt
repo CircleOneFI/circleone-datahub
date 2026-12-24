@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,12 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.1 =
+* The Markdown of a kohde gets its fields only when the kohde is published, has no password and is not hidden, whatever the Markdown plugin decides to serve.
+* Underscores, tildes and list, heading and heading underline markers at the start of a line of lisätietoa stay text in the Markdown.
+* "Käännä uudelleen" refuses a version of a DataHub-kohde, whose translation the sync renews.
+* The notice after "Käännä uudelleen" no longer shows text from the address: the error of a failed translation waits for the user's next screen on the server.
 
 = 0.7.0 =
 * Images are downloaded only from DataHub's image service (https://cdn-datahub.visitfinland.com). An image at any other address is skipped and logged. The filter `vfd_image_hosts` can add hosts.
