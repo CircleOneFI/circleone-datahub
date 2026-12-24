@@ -115,6 +115,28 @@ final class Vfd_Store {
 				)
 			);
 		}
+		add_filter( 'map_meta_cap', array( self::class, 'guard_custom_fields' ), 10, 4 );
+	}
+
+	/**
+	 * WordPress's own custom field editing (the Custom Fields box, its Ajax
+	 * and XML-RPC) never writes a field of a kohde: ACF saves them with its
+	 * own checks, and the sync reads them. ACF Pro 6.8.11 and later deny the
+	 * same for any ACF field; this does not depend on the ACF version. The
+	 * registered keys keep their own auth_callback.
+	 *
+	 * @param string[] $caps
+	 * @return string[]
+	 */
+	public static function guard_custom_fields( mixed $caps, mixed $cap, mixed $user_id, mixed $args ): mixed {
+		if ( ! is_array( $caps ) || ! in_array( $cap, array( 'add_post_meta', 'edit_post_meta', 'delete_post_meta' ), true ) || ! is_array( $args ) || ! isset( $args[0], $args[1] ) || ! is_string( $args[1] ) ) {
+			return $caps;
+		}
+		if ( ! str_starts_with( $args[1], 'vfd_' ) || get_post_type( (int) $args[0] ) !== self::POST_TYPE || registered_meta_key_exists( 'post', $args[1], self::POST_TYPE ) ) {
+			return $caps;
+		}
+		$caps[] = 'do_not_allow';
+		return $caps;
 	}
 
 	/**

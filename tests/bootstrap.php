@@ -592,7 +592,11 @@ function register_post_meta( $post_type, $meta_key, $args ) {
 function wpt_may_edit_post_meta( int $user_id, int $post_id, string $meta_key ): bool {
 	$args = $GLOBALS['wpt']['registered_meta'][ get_post_type( $post_id ) ][ $meta_key ] ?? array();
 	$auth = $args['auth_callback'] ?? static fn() => true;
-	return user_can( $user_id, 'edit_post', $post_id ) && (bool) call_user_func( $auth, true, $meta_key, $post_id, $user_id, 'edit_post_meta', array() );
+	$caps = apply_filters( 'map_meta_cap', array( 'edit_posts' ), 'edit_post_meta', $user_id, array( $post_id, $meta_key ) );
+	return ! in_array( 'do_not_allow', (array) $caps, true ) && user_can( $user_id, 'edit_post', $post_id ) && (bool) call_user_func( $auth, true, $meta_key, $post_id, $user_id, 'edit_post_meta', array() );
+}
+function registered_meta_key_exists( $object_type, $meta_key, $object_subtype = '' ) {
+	return 'post' === $object_type && isset( $GLOBALS['wpt']['registered_meta'][ $object_subtype ][ $meta_key ] );
 }
 function wp_is_post_revision( $post ) {
 	return false;
@@ -1014,10 +1018,49 @@ function get_field( $selector, $post_id = false, $format = true ) {
 	$name = wpt_field_name( (string) $selector );
 	return metadata_exists( 'post', (int) $post_id, $name ) ? get_post_meta( (int) $post_id, $name, true ) : null;
 }
+/** The registered field of a key (sub fields too) or of a top level name. */
+function wpt_acf_field( string $selector, ?array $fields = null ): ?array {
+	foreach ( $fields ?? array_merge( ...array_values( array_map( static fn( $g ) => $g['fields'], $GLOBALS['wpt']['acf_groups'] ?? array() ) ) ) as $field ) {
+		if ( ( $field['key'] ?? '' ) === $selector || ( null === $fields && ( $field['name'] ?? '' ) === $selector ) ) {
+			return $field;
+		}
+		$sub = wpt_acf_field( $selector, $field['sub_fields'] ?? array() );
+		if ( $sub ) {
+			return $sub;
+		}
+	}
+	return null;
+}
+/**
+ * Like acf_update_value(): acf/update_value and its type, name and key
+ * variations, run for every sub field of a repeater row as ACF writes them.
+ */
+function wpt_acf_update_value( mixed $value, int|string $post_id, array $field ): mixed {
+	if ( ( $field['type'] ?? '' ) === 'repeater' && is_array( $value ) ) {
+		foreach ( $value as $i => $row ) {
+			foreach ( $field['sub_fields'] ?? array() as $sub ) {
+				foreach ( array( $sub['key'], $sub['name'] ) as $k ) {
+					if ( is_array( $row ) && array_key_exists( $k, $row ) ) {
+						$value[ $i ][ $k ] = wpt_acf_update_value( $row[ $k ], $post_id, $sub );
+					}
+				}
+			}
+		}
+	}
+	// phpcs:disable WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hooks belong to ACF, which names them with a slash
+	$value = apply_filters( 'acf/update_value', $value, $post_id, $field, $value );
+	foreach ( array( 'type', 'name', 'key' ) as $variation ) {
+		if ( isset( $field[ $variation ] ) ) {
+			$value = apply_filters( "acf/update_value/{$variation}={$field[ $variation ]}", $value, $post_id, $field, $value );
+		}
+	}
+	// phpcs:enable
+	return $value;
+}
 /** Like acf_update_value(): acf/pre_update_value may short-circuit the write. */
 function update_field( $selector, $value, $post_id = false ) {
 	$name  = wpt_field_known( (string) $selector ) ? wpt_field_name( (string) $selector ) : (string) $selector;
-	$field = array(
+	$field = ( wpt_field_known( (string) $selector ) ? wpt_acf_field( (string) $selector ) : null ) ?? array(
 		'name' => $name,
 		'key'  => (string) $selector,
 	);
@@ -1025,7 +1068,7 @@ function update_field( $selector, $value, $post_id = false ) {
 	if ( $check !== null ) {
 		return (bool) $check;
 	}
-	update_post_meta( (int) $post_id, wpt_field_known( (string) $selector ) ? wpt_field_name( (string) $selector ) : (string) $selector, $value );
+	update_post_meta( (int) $post_id, $name, wpt_acf_update_value( $value, $post_id, $field ) );
 	return true;
 }
 function delete_field( $selector, $post_id = false ) {

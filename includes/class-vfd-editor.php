@@ -26,6 +26,8 @@ final class Vfd_Editor {
 		add_filter( 'wp_insert_post_data', array( self::class, 'protect_datahub_text' ), 10, 2 );
 		add_filter( 'acf/prepare_field', array( self::class, 'prepare_field' ) );
 		add_filter( 'acf/pre_update_value', array( self::class, 'guard_datahub_value' ), 10, 4 );
+		add_filter( 'acf/update_value/type=url', array( self::class, 'clean_url_value' ), 10, 3 );
+		add_filter( 'acf/validate_value/type=url', array( self::class, 'validate_url_value' ), 10, 3 );
 		add_action( 'add_meta_boxes_' . Vfd_Store::POST_TYPE, array( self::class, 'add_meta_boxes' ) );
 		add_action( 'enqueue_block_editor_assets', array( self::class, 'enqueue_editor_lock' ) );
 		add_action( 'admin_head-post.php', array( self::class, 'locked_field_styles' ) );
@@ -121,6 +123,28 @@ final class Vfd_Editor {
 			return true; // short-circuit: keep the stored value
 		}
 		return $check;
+	}
+
+	/**
+	 * An address field of a kohde keeps only an http or https address, as the
+	 * sync stores DataHub's (Vfd_Fields::url()): ACF's own URL field takes
+	 * anything with "://", javascript:// included. Repeater sub fields are
+	 * written one by one through the same filter.
+	 */
+	public static function clean_url_value( mixed $value, int|string $post_id, array $field ): mixed {
+		return self::is_own_field( $field ) ? Vfd_Fields::url( $value ) : $value;
+	}
+
+	/** The form tells the editor why an address is refused instead of emptying it. */
+	public static function validate_url_value( mixed $valid, mixed $value, array $field ): mixed {
+		if ( true !== $valid || ! self::is_own_field( $field ) || ! is_scalar( $value ) || trim( (string) $value ) === '' || Vfd_Fields::url( $value ) !== '' ) {
+			return $valid;
+		}
+		return __( 'Anna verkko-osoite, joka alkaa http:// tai https://.', 'circleone-datahub' );
+	}
+
+	private static function is_own_field( array $field ): bool {
+		return str_starts_with( (string) ( $field['key'] ?? '' ), Vfd_Fields::key( 'vfd_' ) );
 	}
 
 	public static function locked_field_styles(): void {

@@ -382,6 +382,32 @@ test(
 	}
 );
 
+test(
+	'oikeudet: the Custom Fields box never writes a field of a kohde, whatever the ACF version',
+	function () {
+		sync_setup( array() );
+		Vfd_Store::register();
+		$author = log_in( 'author' );
+		$id     = manual_kohde( 'Kirkko' );
+		written_by( $id, $author );
+		$editor = log_in( 'editor' );
+		foreach ( array( 'vfd_website_url', Vfd_Fields::EXTRA_INFO, 'vfd_extra_links_0_url', 'vfd_hide' ) as $key ) {
+			assert_same( false, wpt_may_edit_post_meta( $author, $id, $key ), "author: $key" );
+			assert_same( false, wpt_may_edit_post_meta( $editor, $id, $key ), "editor: $key" );
+		}
+		assert_same( true, wpt_may_edit_post_meta( $author, $id, 'oma_muistiinpano' ), 'another custom field' );
+		assert_same( true, wpt_may_edit_post_meta( $editor, $id, Vfd_Fields::DATAHUB_ID ), 'a registered key keeps its own rule' );
+		$page = wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_author' => $author,
+			)
+		);
+		assert_same( true, wpt_may_edit_post_meta( $editor, $page, 'vfd_website_url' ), 'only kohteet' );
+	}
+);
+
 /** @return string What retranslate_notice() prints for the query string. */
 function retranslate_notice_for( string $status ): string {
 	$_GET['vfd_retranslated'] = $status;

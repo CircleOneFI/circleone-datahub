@@ -426,3 +426,56 @@ test(
 		assert_same( 2, count( $GLOBALS['wpt']['downloads'] ) );
 	}
 );
+
+test(
+	'osoitteet: an editor\'s address field keeps only http and https addresses, also in repeater rows',
+	function () {
+		sync_setup( array() );
+		$id = manual_kohde( 'Kesäkahvila' );
+		log_in( 'author' );
+		written_by( $id, get_current_user_id() );
+		editor_saves(
+			$id,
+			array(
+				'vfd_website_url'       => 'javascript://%0Aalert(document.cookie)',
+				'vfd_webshop_url'       => 'https://kauppa.example.fi/',
+				Vfd_Fields::EXTRA_LINKS => array(
+					array(
+						'title' => 'Paha',
+						'url'   => 'JavaScript://x%0Aalert(1)',
+					),
+					array(
+						'title' => 'Hyvä',
+						'url'   => 'https://example.fi/',
+					),
+				),
+			)
+		);
+		assert_same( '', field( $id, 'vfd_website_url' ) );
+		assert_same( 'https://kauppa.example.fi/', field( $id, 'vfd_webshop_url' ) );
+		assert_same( array( '', 'https://example.fi/' ), array_column( field( $id, Vfd_Fields::EXTRA_LINKS ), 'url' ) );
+	}
+);
+
+test(
+	'osoitteet: the form refuses an address that is not http or https, with a Finnish message',
+	function () {
+		sync_setup( array() );
+		$field = array(
+			'key'  => Vfd_Fields::key( 'vfd_website_url' ),
+			'name' => 'vfd_website_url',
+			'type' => 'url',
+		);
+		// phpcs:disable WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hook belongs to ACF, which names it with a slash
+		assert_true( is_string( apply_filters( 'acf/validate_value/type=url', true, 'javascript://x%0Aalert(1)', $field, 'acf[x]' ) ) );
+		assert_same( true, apply_filters( 'acf/validate_value/type=url', true, 'https://example.fi/', $field, 'acf[x]' ) );
+		assert_same( true, apply_filters( 'acf/validate_value/type=url', true, '', $field, 'acf[x]' ) );
+		$other = array(
+			'key'  => 'field_someone_else',
+			'name' => 'oma',
+			'type' => 'url',
+		);
+		assert_same( true, apply_filters( 'acf/validate_value/type=url', true, 'ftp://example.fi/', $other, 'acf[x]' ), 'another plugin\'s field is left alone' );
+		// phpcs:enable
+	}
+);
