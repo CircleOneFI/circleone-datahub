@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.4
+Stable tag: 0.6.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.5 =
+* A field named like the DataHub-id or the source in other letter case, added in the Custom Fields box, no longer counts as that field. Before, it could give a kohde a DataHub-id past the rule that only a toimittaja sets it.
 
 = 0.6.4 =
 * Only a toimittaja (a user who may edit other users' posts) can give a kohde its DataHub-id or change its source: in the edit screen, where the field is read-only for others, over the REST API and when Polylang copies fields to a new translation.
