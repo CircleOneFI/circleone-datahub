@@ -653,6 +653,37 @@ final class Vfd_Store {
 		return $count;
 	}
 
+	/**
+	 * How many DataHub-kohteet mark_departed_except() would make poistunut,
+	 * counted by DataHub-id, and how many are not poistunut now.
+	 *
+	 * @return array{leaving: int, active: int}
+	 */
+	public static function departing( string $run ): array {
+		$active  = array();
+		$leaving = array();
+		foreach ( self::query(
+			array(
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private' ),
+				'meta_key'    => Vfd_Fields::SOURCE,
+				'meta_value'  => Vfd_Source::Datahub->value,
+			)
+		) as $post_id ) {
+			if ( self::is_departed( $post_id ) ) {
+				continue;
+			}
+			$id            = strtolower( (string) get_post_meta( $post_id, Vfd_Fields::DATAHUB_ID, true ) );
+			$active[ $id ] = true;
+			if ( (string) get_post_meta( $post_id, self::META_RUN, true ) !== $run ) {
+				$leaving[ $id ] = true;
+			}
+		}
+		return array(
+			'leaving' => count( $leaving ),
+			'active'  => count( $active ),
+		);
+	}
+
 	/** @return bool True when the post was not already marked. */
 	public static function mark_departed( int $post_id ): bool {
 		if ( self::is_departed( $post_id ) || get_post_status( $post_id ) === 'trash' ) {

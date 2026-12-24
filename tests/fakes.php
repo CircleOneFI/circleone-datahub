@@ -30,9 +30,9 @@ final class Fake_Client extends Vfd_Client {
 		return $this->count;
 	}
 
-	public function selected_products( string $city_code, array $always_ids, string $since, int $offset = 0, int $limit = self::PAGE_SIZE ): array|WP_Error {
+	public function selected_products( string $city_code, array $always_ids, string $since, string $after = '', int $limit = self::PAGE_SIZE ): array|WP_Error {
 		++$this->count;
-		$this->calls[] = compact( 'city_code', 'always_ids', 'since', 'offset', 'limit' );
+		$this->calls[] = compact( 'city_code', 'always_ids', 'since', 'after', 'limit' );
 		if ( $this->during ) {
 			( $this->during )( $this );
 		}
@@ -51,10 +51,13 @@ final class Fake_Client extends Vfd_Client {
 			if ( $since !== '' && strtotime( $p['updatedAt'] ) <= strtotime( $since ) ) {
 				continue;
 			}
+			if ( $after !== '' && strcmp( $p['id'], $after ) <= 0 ) {
+				continue;
+			}
 			$out[] = $p;
 		}
 		usort( $out, static fn( $a, $b ) => strcmp( $a['id'], $b['id'] ) );
-		return array_slice( $out, $offset, $limit );
+		return array_slice( $out, 0, $limit );
 	}
 
 	public function ping(): true|WP_Error {
@@ -71,12 +74,15 @@ final class Fake_Translator extends Vfd_Translator {
 	public static bool $available = true;
 	/** Like a service that gives back escaped markup as markup: the translation is entity-decoded. */
 	public static bool $decodes = false;
+	/** Called before each request to the service, to look at the site in the middle of a run. */
+	public static ?Closure $before = null;
 	/** @var array<int, array{source: string, target: string, text: string}> Every string sent. */
 	public static array $sent = array();
 
 	public static function reset(): void {
 		self::$available = true;
 		self::$decodes   = false;
+		self::$before    = null;
 		self::$sent      = array();
 	}
 
@@ -85,6 +91,9 @@ final class Fake_Translator extends Vfd_Translator {
 	}
 
 	protected function machine_translate( array $strings, string $source, string $target ): array|WP_Error {
+		if ( self::$before ) {
+			( self::$before )();
+		}
 		foreach ( $strings as $text ) {
 			self::$sent[] = array(
 				'source' => $source,
@@ -106,6 +115,7 @@ function sync_setup( array $products, array $settings = array(), bool $polylang 
 	wp_reset_world();
 	$GLOBALS['wpt']['pll']['active'] = $polylang;
 	Fake_Translator::reset();
+	Vfd_Sync::$clock = null;
 	Vfd_Tree::flush_cache();
 	add_filter( 'post_type_link', array( 'Vfd_Travel_Page', 'filter_link' ) );
 	Vfd_Editor::register();

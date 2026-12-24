@@ -37,6 +37,9 @@ final class Vfd_Sync {
 	public const TICK_DELAY        = 5;
 	public const MAX_ERRORS        = 5;
 
+	/** A full run holds its cleanup once when at least this many DataHub-kohteet, and over half of them, would leave at once. */
+	public const HOLD_MIN = 10;
+
 	/** Slack subtracted from the last successful run start for muutossynkronointi. */
 	public const SINCE_SLACK = HOUR_IN_SECONDS;
 
@@ -134,6 +137,7 @@ final class Vfd_Sync {
 	}
 
 	private static function log( array &$state, string $message ): void {
+		$message        = Vfd_Logger::clean( $message ); // `wp vfd status` prints the short log in a terminal
 		$state['log'][] = wp_date( 'Y-m-d H:i:s' ) . ' ' . $message;
 		if ( count( $state['log'] ) > 200 ) {
 			$state['log'] = array_slice( $state['log'], -200 );
@@ -199,7 +203,7 @@ final class Vfd_Sync {
 			'started_at'      => time(),
 			'updated_at'      => time(),
 			'finished_at'     => 0,
-			'offset'          => 0,
+			'after'           => '',      // last DataHub id of the previous products page
 			'seen'            => array(), // DataHub id => true
 			'queue'           => array(), // DataHub ids written this run, for the images step
 			'index'           => 0,
@@ -265,6 +269,13 @@ final class Vfd_Sync {
 	/** Token of the lock this process holds, so it never releases another worker's lock. */
 	private static string $lock_token = '';
 
+	/** Clock of the lock, a seam for tests: null = time(). */
+	public static ?Closure $clock = null;
+
+	private static function now(): int {
+		return self::$clock ? (int) ( self::$clock )() : time();
+	}
+
 	/**
 	 * Do a bounded amount of work under the run lock.
 	 *
@@ -293,11 +304,11 @@ final class Vfd_Sync {
 	private static function acquire_lock(): bool {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the lock needs atomic SQL, the option cache would hide other processes
-		$token = time() . ':' . wp_generate_password( 12, false );
+		$token = self::now() . ':' . wp_generate_password( 12, false );
 		$won   = 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')", self::LOCK_OPTION, $token ) );
 		if ( ! $won ) {
 			$held = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK_OPTION ) );
-			if ( $held === '' || time() - (int) strtok( $held, ':' ) < self::LOCK_TIMEOUT ) {
+			if ( $held === '' || self::now() - (int) strtok( $held, ':' ) < self::LOCK_TIMEOUT ) {
 				return false; // held, or released just now: try again on the next tick
 			}
 			$won = 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $token, self::LOCK_OPTION, $held ) );
@@ -322,6 +333,55 @@ final class Vfd_Sync {
 		self::forget_cached( self::LOCK_OPTION );
 	}
 
+	/**
+	 * Move the time of our lock to now, so a long tick never looks stale to
+	 * another worker. A compare-and-swap like the takeover: false when the
+	 * lock is no longer ours.
+	 */
+	private static function refresh_lock(): bool {
+		global $wpdb;
+		if ( self::$lock_token === '' ) {
+			return false;
+		}
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic check and refresh of our own lock
+		$token = self::now() . ':' . substr( self::$lock_token, strpos( self::$lock_token, ':' ) + 1 );
+		if ( $token === self::$lock_token ) {
+			// Same second: an UPDATE to the same value affects no row in MySQL, so read it.
+			return (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK_OPTION ) ) === $token;
+		}
+		$moved = 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $token, self::LOCK_OPTION, self::$lock_token ) );
+		// phpcs:enable
+		self::forget_cached( self::LOCK_OPTION );
+		if ( $moved ) {
+			self::$lock_token = $token;
+		}
+		return $moved;
+	}
+
+	/**
+	 * After each step: keep the lock and store the progress, so a tick that
+	 * dies keeps what it did and spent. False when this worker must stop
+	 * without saving: it lost the lock, or the stored run is another one (an
+	 * admin cancelled and started again), or the run was cancelled.
+	 */
+	private static function checkpoint( array $state, bool &$owned ): bool {
+		if ( ! self::refresh_lock() || ! self::is_current( $state ) ) {
+			$owned = false;
+			return false;
+		}
+		if ( self::stored_status() === 'cancelled' ) {
+			return false;
+		}
+		self::save_state( $state );
+		return true;
+	}
+
+	/** The stored state is still this run. */
+	private static function is_current( array $state ): bool {
+		self::forget_cached( self::STATE_OPTION );
+		return (string) ( self::state()['run'] ?? '' ) === (string) ( $state['run'] ?? '' );
+	}
+
 	/** Drop an option from the object cache so the next get_option() reads the database. */
 	private static function forget_cached( string $option ): void {
 		wp_cache_delete( $option, 'options' );
@@ -342,6 +402,7 @@ final class Vfd_Sync {
 		$client          = self::make_client();
 		$translator      = null;
 		$mode            = self::mode( $state );
+		$owned           = true; // false once the lock or the run belongs to someone else
 		self::$downloads = 0;
 
 		try {
@@ -371,11 +432,14 @@ final class Vfd_Sync {
 					Vfd_Sync_Step::Cleanup   => self::step_cleanup( $state ),
 					Vfd_Sync_Step::Done      => true,
 				};
+				if ( $translator ) {
+					$state['mt_chars'] += $translator->take_chars();
+				}
 				if ( $done ) {
-					if ( $translator ) {
-						$state['mt_chars'] += $translator->take_chars();
-					}
 					self::advance( $state, $step->next( $mode ) );
+				}
+				if ( ( $state['status'] ?? '' ) === 'running' && ! self::checkpoint( $state, $owned ) ) {
+					break;
 				}
 			}
 		} catch ( Throwable $e ) {
@@ -384,6 +448,10 @@ final class Vfd_Sync {
 			self::abort( $state );
 		}
 
+		if ( ! $owned || ! self::is_current( $state ) ) {
+			Vfd_Logger::log( 'Tick stopped without saving: another worker or a new run owns the sync now.', array( 'run' => $state['run'] ?? '-' ) );
+			return;
+		}
 		$state['requests']    += $client->request_count();
 		$state['mt_chars']    += $translator ? $translator->take_chars() : 0;
 		$state['mt_requests'] += $translator ? $translator->take_requests() : 0;
@@ -449,6 +517,7 @@ final class Vfd_Sync {
 		$last['counts']      = $c;
 		if ( self::mode( $state ) === Vfd_Sync_Mode::Full ) {
 			$last['full_started_at'] = $state['started_at'];
+			$last['held_departures'] = (int) ( $state['held_departures'] ?? 0 );
 		}
 		update_option( self::LAST_SYNC_OPTION, $last, false );
 
@@ -528,12 +597,13 @@ final class Vfd_Sync {
 	/* ---------------------------------------------------------------- steps */
 
 	private static function step_products( array &$state, Vfd_Client $client ): bool {
-		if ( (int) $state['offset'] === 0 ) {
+		$after = (string) ( $state['after'] ?? '' );
+		if ( $after === '' ) {
 			Vfd_Categories::ensure(); // under the lock: two runs never create them twice
 		}
-		$page = $client->selected_products( Vfd_Settings::city_code(), Vfd_Settings::always_ids(), (string) $state['since'], (int) $state['offset'], Vfd_Client::PAGE_SIZE );
+		$page = $client->selected_products( Vfd_Settings::city_code(), Vfd_Settings::always_ids(), (string) $state['since'], $after, Vfd_Client::PAGE_SIZE );
 		if ( is_wp_error( $page ) ) {
-			self::fail( $state, 'products offset ' . $state['offset'], $page );
+			self::fail( $state, 'products after ' . ( $after ?: '-' ), $page );
 			return false;
 		}
 		$never = array_flip( Vfd_Settings::never_ids() );
@@ -562,7 +632,7 @@ final class Vfd_Sync {
 			self::log( $state, sprintf( 'Products: %d %s, %d on älä tuo -lista.', $state['counts']['products'], self::mode( $state ) === Vfd_Sync_Mode::Incremental ? 'changed' : 'found', $state['counts']['skipped'] ) );
 			return true;
 		}
-		$state['offset'] += Vfd_Client::PAGE_SIZE;
+		$state['after'] = (string) ( end( $page )['id'] ?? '' );
 		return false;
 	}
 
@@ -669,6 +739,14 @@ final class Vfd_Sync {
 		if ( ! $state['seen'] && Vfd_Store::all_datahub_posts() ) {
 			// DataHub answered but returned nothing: more likely a fault than every kohde leaving at once.
 			self::log( $state, 'Cleanup: DataHub returned no products, nothing marked poistunut.' );
+			return true;
+		}
+		// Most kohteet leaving at once is more likely a fault in DataHub's answer: hold once, and
+		// let the next full run mark them if DataHub still lacks them.
+		['leaving' => $leaving, 'active' => $active] = Vfd_Store::departing( (string) $state['run'] );
+		if ( $leaving >= self::HOLD_MIN && 2 * $leaving > $active && empty( self::last_sync()['held_departures'] ) ) {
+			$state['held_departures'] = $leaving;
+			self::log( $state, sprintf( 'Cleanup held: %d of %d DataHub-kohteet would become poistunut. The next full run marks them if DataHub still lacks them.', $leaving, $active ) );
 			return true;
 		}
 		$state['counts']['departed'] = Vfd_Store::mark_departed_except( (string) $state['run'] );

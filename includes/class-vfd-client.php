@@ -108,18 +108,24 @@ class Vfd_Client {
 	}
 
 	/**
-	 * One page of products matching a where expression, events excluded.
+	 * One page of products matching a where expression, events excluded, in
+	 * id order. Pages are keyed by the last id of the previous page ($after),
+	 * not by an offset: a product that leaves or arrives between two pages
+	 * then moves no other product past a page boundary.
 	 *
 	 * @return array[]|WP_Error
 	 */
-	public function products( array $where, int $offset = 0, int $limit = self::PAGE_SIZE ): array|WP_Error {
-		$query = 'query Products($where: hasuradb_product_bool_exp!, $limit: Int!, $offset: Int!) { product(where: $where, limit: $limit, offset: $offset, order_by: {id: asc}) { ' . self::PRODUCT_FIELDS . ' } }';
-		$data  = $this->query(
+	public function products( array $where, string $after = '', int $limit = self::PAGE_SIZE ): array|WP_Error {
+		$query = 'query Products($where: hasuradb_product_bool_exp!, $limit: Int!) { product(where: $where, limit: $limit, order_by: {id: asc}) { ' . self::PRODUCT_FIELDS . ' } }';
+		$and   = array( array( 'type' => array( '_neq' => 'event' ) ), $where );
+		if ( $after !== '' ) {
+			$and[] = array( 'id' => array( '_gt' => $after ) );
+		}
+		$data = $this->query(
 			$query,
 			array(
-				'where'  => array( '_and' => array( array( 'type' => array( '_neq' => 'event' ) ), $where ) ),
-				'limit'  => $limit,
-				'offset' => $offset,
+				'where' => array( '_and' => $and ),
+				'limit' => $limit,
 			)
 		);
 		if ( is_wp_error( $data ) ) {
@@ -134,9 +140,10 @@ class Vfd_Client {
 	 * @param string   $city_code  Statistics Finland municipality code, '' for none.
 	 * @param string[] $always_ids Tuo aina -lista.
 	 * @param string   $since      ISO 8601 time: only products changed after it. '' for all.
+	 * @param string   $after      Last id of the previous page, '' for the first page.
 	 * @return array[]|WP_Error
 	 */
-	public function selected_products( string $city_code, array $always_ids, string $since, int $offset = 0, int $limit = self::PAGE_SIZE ): array|WP_Error {
+	public function selected_products( string $city_code, array $always_ids, string $since, string $after = '', int $limit = self::PAGE_SIZE ): array|WP_Error {
 		$selection = array();
 		if ( $city_code !== '' ) {
 			$selection[] = array( 'postalAddresses' => array( 'postalArea' => array( 'cityCode' => array( '_eq' => $city_code ) ) ) );
@@ -151,7 +158,7 @@ class Vfd_Client {
 		if ( $since !== '' ) {
 			$where = array( '_and' => array( $where, self::changed_since( $since ) ) );
 		}
-		return $this->products( $where, $offset, $limit );
+		return $this->products( $where, $after, $limit );
 	}
 
 	/**

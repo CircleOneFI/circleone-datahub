@@ -53,7 +53,7 @@ final class Vfd_Logger {
 		foreach ( $context as $key => $value ) {
 			$line .= ' ' . $key . '=' . ( is_scalar( $value ) ? (string) $value : wp_json_encode( $value ) );
 		}
-		$line = str_replace( array( "\r", "\n" ), ' ', $line );
+		$line = self::clean( $line );
 
 		$file = self::file();
 		if ( $file !== '' ) {
@@ -70,7 +70,18 @@ final class Vfd_Logger {
 	}
 
 	/**
+	 * One line of text without control characters. DataHub values reach the
+	 * log (image addresses, error texts), and `wp vfd log` and `wp vfd status`
+	 * print it in a terminal, where an escape sequence could rewrite the
+	 * screen or hide lines.
+	 */
+	public static function clean( string $text ): string {
+		return preg_replace( '/[\x00-\x1F\x7F\x{80}-\x{9F}]/u', ' ', $text ) ?? (string) preg_replace( '/[\x00-\x1F\x7F]/', ' ', $text );
+	}
+
+	/**
 	 * Last N lines of the log file, oldest first. Empty when there is no file.
+	 * Lines are cleaned again, for lines written before clean() existed.
 	 *
 	 * @return string[]
 	 */
@@ -98,6 +109,6 @@ final class Vfd_Logger {
 		}
 		fclose( $handle );
 		// phpcs:enable
-		return array_slice( explode( "\n", rtrim( $data, "\n" ) ), -$lines );
+		return array_map( array( self::class, 'clean' ), array_slice( explode( "\n", rtrim( $data, "\n" ) ), -$lines ) );
 	}
 }

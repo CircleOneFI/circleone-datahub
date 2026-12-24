@@ -359,3 +359,148 @@ test(
 		assert_same( false, wp_next_scheduled( Vfd_Sync::CRON_FULL ) );
 	}
 );
+
+/* ---------------------------------------------------------------- a run survives changes around it */
+
+/** @return array[] $n churches with ids in order and no images. */
+function churches( int $n ): array {
+	$products = array();
+	for ( $i = 0; $i < $n; $i++ ) {
+		$p                  = fixture( CHURCH );
+		$p['id']            = sprintf( '00000000-0000-0000-0000-%012d', $i );
+		$p['productImages'] = array();
+		$products[]         = $p;
+	}
+	return $products;
+}
+
+test(
+	'sync: a product that leaves DataHub between two pages makes no other product poistunut',
+	function () {
+		$client         = sync_setup( churches( 120 ), array(), false );
+		$client->during = static function ( Fake_Client $c ) {
+			if ( count( $c->calls ) === 2 ) {
+				array_shift( $c->products ); // a product of the first page leaves before the second page is asked
+			}
+		};
+		$state          = run_sync();
+		assert_same( 120, $state['counts']['products'], 'every product was found' );
+		assert_same( 0, $state['counts']['departed'] );
+	}
+);
+
+test(
+	'sync: a full run that would make most kohteet poistunut holds the cleanup once',
+	function () {
+		$client = sync_setup( churches( 120 ), array(), false );
+		run_sync();
+		$client->products = array_slice( $client->products, 0, 10 );
+		$state            = run_sync();
+		assert_same( 0, $state['counts']['departed'], 'held: DataHub answered with far fewer products than before' );
+		assert_true( (bool) preg_grep( '/Cleanup held/', $state['log'] ), 'the log says why' );
+		$state = run_sync();
+		assert_same( 110, $state['counts']['departed'], 'the next full run sees the same and marks them' );
+	}
+);
+
+test(
+	'sync: a few kohteet leaving is never held',
+	function () {
+		$client = sync_setup( churches( 12 ), array(), false );
+		run_sync();
+		$client->products = array_slice( $client->products, 0, 3 );
+		assert_same( 9, run_sync()['counts']['departed'] );
+	}
+);
+
+test(
+	'sync: a worker whose run was replaced during its tick does not save over the new run',
+	function () {
+		$client = sync_setup( churches( 120 ), array(), false );
+		$new    = '';
+		Vfd_Sync::start( Vfd_Sync_Mode::Full, false );
+		$client->during = static function ( Fake_Client $c ) use ( &$new ) {
+			if ( count( $c->calls ) === 1 ) {
+				Vfd_Sync::cancel(); // an admin cancels and starts again while the tick fetches
+				Vfd_Sync::start( Vfd_Sync_Mode::Full, false );
+				$new = (string) Vfd_Sync::state()['run'];
+			}
+		};
+		Vfd_Sync::tick();
+		$state = Vfd_Sync::state();
+		assert_same( $new, (string) $state['run'], 'the new run is kept' );
+		assert_same( 'running', $state['status'] );
+		assert_same( 0, $state['counts']['products'], 'nothing of the old run counted in it' );
+	}
+);
+
+test(
+	'sync: a worker that lost its lock stops and does not save the run',
+	function () {
+		$client = sync_setup( churches( 120 ), array(), false );
+		Vfd_Sync::start( Vfd_Sync_Mode::Full, false );
+		$client->during = static function () {
+			$GLOBALS['wpt']['options'][ Vfd_Sync::LOCK_OPTION ] = time() . ':other-worker'; // the lock looked stale and was taken over
+		};
+		Vfd_Sync::tick();
+		assert_same( 1, count( $client->calls ), 'no more pages' );
+		assert_same( 0, Vfd_Sync::state()['counts']['products'], 'the state belongs to the other worker now' );
+	}
+);
+
+test(
+	'sync: a worker keeps its lock fresh between steps',
+	function () {
+		$client          = sync_setup( churches( 120 ), array(), false );
+		$now             = time();
+		$seen            = array();
+		Vfd_Sync::$clock = static function () use ( &$now ) {
+			return $now;
+		};
+		$client->during  = static function () use ( &$now, &$seen ) {
+			$seen[] = (int) strtok( (string) $GLOBALS['wpt']['options'][ Vfd_Sync::LOCK_OPTION ], ':' );
+			$now   += Vfd_Sync::LOCK_TIMEOUT - 60; // each page takes almost the whole timeout
+		};
+		run_sync();
+		assert_same( 3, count( $client->calls ), 'all pages fetched' );
+		assert_same( 2 * ( Vfd_Sync::LOCK_TIMEOUT - 60 ), $seen[2] - $seen[0], 'the lock moved on after each page, so it never looked stale' );
+	}
+);
+
+test(
+	'sync: characters sent are stored after each translated kohde',
+	function () {
+		sync_setup( array( fixture( SUP ), fixture( METSO ) ) );
+		$stored                  = array();
+		Fake_Translator::$before = static function () use ( &$stored ) {
+			$stored[] = (int) ( Vfd_Sync::state()['mt_chars'] ?? 0 );
+		};
+		$state                   = run_sync();
+		assert_true( $state['mt_chars'] > 0 );
+		assert_true( max( $stored ) > 0, 'a run that dies in the middle still knows what it spent' );
+	}
+);
+
+/* ---------------------------------------------------------------- loki */
+
+test(
+	'loki: control characters from DataHub never reach the log or the terminal',
+	function () {
+		$file = tempnam( sys_get_temp_dir(), 'vfd-log' );
+		$prop = new ReflectionProperty( 'Vfd_Logger', 'resolved' );
+		$prop->setValue( null, $file );
+		try {
+			Vfd_Logger::log( "Image download failed: \e[31mred\e[0m\x07", array( 'url' => "https://cdn-datahub.visitfinland.com/\e]8;;https://evil.example\e\\x" ) );
+			file_put_contents( $file, "old line \e[2J\n", FILE_APPEND );
+			$lines = Vfd_Logger::tail( 10 );
+		} finally {
+			$prop->setValue( null, null );
+			unlink( $file );
+		}
+		assert_same( 2, count( $lines ) );
+		foreach ( $lines as $line ) {
+			assert_true( ! preg_match( '/[\x00-\x1F\x7F]/', $line ), 'no control characters: ' . addcslashes( $line, "\0..\37" ) );
+		}
+		assert_contains( 'red', $lines[0] );
+	}
+);
