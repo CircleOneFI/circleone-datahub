@@ -293,3 +293,87 @@ test(
 		assert_same( 'Pito & Palvelu, a &lt; b', field( kohde( METSO ), 'vfd_company_name' ) );
 	}
 );
+
+/* ---------------------------------------------------------------- konekäännöksen tulos */
+
+/** Text that shows a tag without being one, as the block editor and ACF store it. */
+const SHOWN_TAG = '&lt;img src=x onerror=alert(1)&gt;';
+
+/** @param string[] $values */
+function assert_no_event_handler( array $values ): void {
+	foreach ( $values as $name => $value ) {
+		assert_true( ! str_contains( (string) $value, 'onerror' ), $name . ' holds markup: ' . $value );
+	}
+}
+
+test(
+	'konekäännös: markup a translation makes of escaped text is not stored in a käsin lisätty kohde',
+	function () {
+		sync_setup( array(), array( 'translate_names' => true ) );
+		Fake_Translator::$decodes = true;
+		$id                       = manual_kohde(
+			'Saari ' . SHOWN_TAG,
+			'fi',
+			array(
+				Vfd_Fields::EXTRA_INFO  => '<p>' . SHOWN_TAG . '</p>',
+				Vfd_Fields::EXTRA_LINKS => array(
+					array(
+						'title' => SHOWN_TAG,
+						'url'   => 'https://example.test/',
+					),
+				),
+			),
+			'<!-- wp:paragraph --><p>' . SHOWN_TAG . '</p><!-- /wp:paragraph -->'
+		);
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_excerpt' => SHOWN_TAG,
+			)
+		);
+		run_sync();
+		$en   = Vfd_Store::versions( $id )['en'];
+		$post = get_post( $en );
+		assert_no_event_handler(
+			array(
+				'title'      => $post->post_title,
+				'excerpt'    => $post->post_excerpt,
+				'content'    => $post->post_content,
+				'lisätietoa' => field( $en, Vfd_Fields::EXTRA_INFO ),
+				'link title' => field( $en, Vfd_Fields::EXTRA_LINKS )[0]['title'],
+			)
+		);
+		assert_same( 'EN:Saari', $post->post_title, 'a name is plain text' );
+		assert_same( 'EN:<p><img src=x></p>', field( $en, Vfd_Fields::EXTRA_INFO ) );
+	}
+);
+
+test(
+	'konekäännös: the plain text fields of a käsin lisätty kohde keep their characters',
+	function () {
+		sync_setup( array(), array( 'translate_names' => true ) );
+		$id = manual_kohde( 'Sauna & palju "Ranta"' );
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_excerpt' => "Sauna & palju\nRanta 'Itä'",
+			)
+		);
+		run_sync();
+		$en = get_post( Vfd_Store::versions( $id )['en'] );
+		assert_same( 'EN:Sauna & palju "Ranta"', $en->post_title );
+		assert_same( "EN:Sauna & palju\nRanta 'Itä'", $en->post_excerpt );
+	}
+);
+
+test(
+	'konekäännös: markup a translation makes of escaped text is not stored in the lisätietoa of a DataHub-kohde',
+	function () {
+		sync_setup( array( fixture( METSO ) ) );
+		run_sync();
+		Fake_Translator::$decodes = true;
+		editor_saves( kohde( METSO )->ID, array( Vfd_Fields::EXTRA_INFO => '<p>' . SHOWN_TAG . '</p>' ) );
+		run_sync( Vfd_Sync_Mode::Incremental );
+		assert_same( 'UK:<p><img src=x></p>', field( kohde( METSO, 'uk' ), Vfd_Fields::EXTRA_INFO ) );
+	}
+);

@@ -69,11 +69,14 @@ final class Fake_Client extends Vfd_Client {
 final class Fake_Translator extends Vfd_Translator {
 
 	public static bool $available = true;
+	/** Like a service that gives back escaped markup as markup: the translation is entity-decoded. */
+	public static bool $decodes = false;
 	/** @var array<int, array{source: string, target: string, text: string}> Every string sent. */
 	public static array $sent = array();
 
 	public static function reset(): void {
 		self::$available = true;
+		self::$decodes   = false;
 		self::$sent      = array();
 	}
 
@@ -89,7 +92,7 @@ final class Fake_Translator extends Vfd_Translator {
 				'text'   => $text,
 			);
 		}
-		return array_map( static fn( $t ) => strtoupper( $target ) . ':' . $t, $strings );
+		return array_map( static fn( $t ) => strtoupper( $target ) . ':' . ( self::$decodes ? html_entity_decode( $t, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : $t ), $strings );
 	}
 
 	/** @return string[] Target languages of the strings sent, one per string. */

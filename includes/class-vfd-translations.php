@@ -208,7 +208,7 @@ final class Vfd_Translations {
 				if ( is_wp_error( $result ) ) {
 					return $result;
 				}
-				$out = trim( (string) $result['extra_info'] );
+				$out = trim( wp_kses_post( (string) $result['extra_info'] ) ); // the service may give back markup that was not in the source
 				++$translated;
 			}
 			Vfd_Store::$writing = true;
@@ -328,6 +328,40 @@ final class Vfd_Translations {
 	}
 
 	/**
+	 * Translate the texts of a käsin lisätty kohde and clean the result like
+	 * the source fields: the service may give back markup that was not in
+	 * the source. The name, the excerpt and the link titles are plain text,
+	 * escaped for the HTML client and decoded after, as DataHub texts are;
+	 * the content and lisätietoa are HTML and go through wp_kses_post().
+	 *
+	 * @param array<string, string> $texts manual_texts()
+	 * @return array<string, string>|WP_Error
+	 */
+	private static function translate_manual_texts( array $texts, string $source, string $lang, Vfd_Translator $translator ): array|WP_Error {
+		$plain  = static fn( string $key ): bool => in_array( $key, array( 'title', 'excerpt' ), true ) || str_starts_with( $key, 'link.' );
+		$send   = array();
+		$result = array();
+		foreach ( $texts as $key => $text ) {
+			$send[ $key ] = $plain( (string) $key ) ? esc_html( $text ) : $text;
+		}
+		$translated = $translator->translate( $send, $source, $lang );
+		if ( is_wp_error( $translated ) ) {
+			return $translated;
+		}
+		foreach ( $translated as $key => $text ) {
+			$key  = (string) $key;
+			$text = (string) $text;
+			if ( ! $plain( $key ) ) {
+				$result[ $key ] = wp_kses_post( $text );
+				continue;
+			}
+			$text           = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$result[ $key ] = $key === 'excerpt' ? Vfd_Fields::lines( $text ) : Vfd_Fields::text( $text );
+		}
+		return $result;
+	}
+
+	/**
 	 * Create the missing language versions of a käsin lisätty kohde, or with
 	 * $overwrite the given version again.
 	 *
@@ -349,7 +383,7 @@ final class Vfd_Translations {
 			if ( isset( $versions[ $lang ] ) && is_user_logged_in() && ! current_user_can( 'edit_post', $versions[ $lang ] ) ) {
 				continue; // a logged-in user's translation reaches only the versions they may edit
 			}
-			$result = $translator->translate( $texts, $source, $lang );
+			$result = self::translate_manual_texts( $texts, $source, $lang, $translator );
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}

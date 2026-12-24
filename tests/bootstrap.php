@@ -100,6 +100,17 @@ function _sanitize_text_fields( $str, $keep_newlines = false ) {
 	}
 	return $found ? trim( (string) preg_replace( '/ +/', ' ', $filtered ) ) : $filtered;
 }
+/**
+ * Enough of wp_kses_post() for the tests: script-like elements, event
+ * handler attributes and javascript: addresses go. Real kses is checked on
+ * the Local site.
+ */
+function wp_kses_post( $data ) {
+	$data = preg_replace( '#<(script|style|iframe|object|embed)\b[^>]*>.*?</\1\s*>#is', '', (string) $data );
+	$data = preg_replace( '#</?(script|style|iframe|object|embed)\b[^>]*>#i', '', $data );
+	$data = preg_replace( '#\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $data );
+	return preg_replace( '#\b(href|src)\s*=\s*(["\']?)\s*javascript:[^"\'\s>]*\2#i', '$1=""', $data );
+}
 function sanitize_text_field( $str ) {
 	return _sanitize_text_fields( $str, false );
 }
