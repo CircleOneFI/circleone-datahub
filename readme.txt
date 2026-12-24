@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.2
+Stable tag: 0.6.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.3 =
+* The sync finds the language versions of a DataHub-kohde only from kohteet that carry its DataHub-id. A Polylang translation link to another post no longer makes the sync write to that post, and a kohde that gets the DataHub-id of an already imported product does not replace one of its language versions.
+* A DataHub-id given to a käsin lisätty kohde is copied to the language versions the user may edit, so the next sync makes them all versions of the DataHub-kohde.
 
 = 0.6.2 =
 * WordPress's Updates page and the "View details" window now show which WordPress and PHP the plugin requires and which WordPress it is tested with.
