@@ -33,6 +33,9 @@ final class Vfd_Images {
 
 	public const META_SOURCE_URL = '_vfd_source_url';
 	public const META_COPYRIGHT  = 'vfd_copyright';
+
+	/** Hosts images are downloaded from, over https: DataHub's image service. The filter `vfd_image_hosts` can add hosts. */
+	public const IMAGE_HOSTS = array( 'cdn-datahub.visitfinland.com' );
 	/** The alt text DataHub last gave for the image, on the original. */
 	public const META_ALT = '_vfd_alt';
 
@@ -262,6 +265,20 @@ final class Vfd_Images {
 		return (string) get_post_meta( $attachment_id, self::META_SOURCE_URL, true ) !== '';
 	}
 
+	/**
+	 * An image address the sync may download: https on a host of IMAGE_HOSTS,
+	 * with no user name or port. Companies give DataHub the image addresses,
+	 * and the download runs on the server, so it never goes anywhere else.
+	 */
+	private static function is_image_service( string $url ): bool {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || strtolower( (string) ( $parts['scheme'] ?? '' ) ) !== 'https' || isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['port'] ) ) {
+			return false;
+		}
+		$hosts = array_map( 'strtolower', (array) apply_filters( 'vfd_image_hosts', self::IMAGE_HOSTS ) );
+		return in_array( strtolower( (string) ( $parts['host'] ?? '' ) ), $hosts, true );
+	}
+
 	/** Existing attachment for a DataHub image, or a fresh download. 0 when the download failed. */
 	private static function attachment_for( array $image, int $parent_id, array &$result ): int {
 		$url           = (string) $image['originalUrl'];
@@ -272,6 +289,17 @@ final class Vfd_Images {
 		if ( ! $attachment_id ) {
 			self::load_media_functions();
 			$download = (string) ( ( $image['largeUrl'] ?? '' ) ?: $url );
+			if ( ! self::is_image_service( $download ) ) {
+				++$result['failed'];
+				Vfd_Logger::log(
+					'Image skipped: not an https address on the DataHub image service',
+					array(
+						'url'  => $download,
+						'post' => $parent_id,
+					)
+				);
+				return 0;
+			}
 			++$result['downloads'];
 			$attachment_id = media_sideload_image( $download, $parent_id, $alt !== '' ? $alt : null, 'id' );
 			if ( is_wp_error( $attachment_id ) || ! $attachment_id ) {

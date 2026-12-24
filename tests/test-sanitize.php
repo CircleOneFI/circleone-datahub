@@ -377,3 +377,52 @@ test(
 		assert_same( 'UK:<p><img src=x></p>', field( kohde( METSO, 'uk' ), Vfd_Fields::EXTRA_INFO ) );
 	}
 );
+
+/* ---------------------------------------------------------------- asetukset ja kuvien osoitteet */
+
+test(
+	'asetukset: the error DataHub gives for a refused API key is shown as text',
+	function () {
+		sync_setup( array() );
+		$GLOBALS['vfd_test_http'] = array(
+			array(
+				'response' => array( 'code' => 401 ),
+				'body'     => '<img src=x onerror=alert(1)>',
+			),
+		);
+		Vfd_Admin::sanitize( array( 'api_key' => 'refused-key-with-markup' ) );
+		$message = (string) end( $GLOBALS['wpt']['settings_errors'] )['message'];
+		assert_contains( 'DataHub API 401: &lt;img src=x onerror=alert(1)&gt;', $message );
+	}
+);
+
+test(
+	'kuvat: only images on DataHub\'s image service over https are downloaded',
+	function () {
+		$bad = array(
+			'http://169.254.169.254/latest/meta-data/image.jpg',
+			'http://cdn-datahub.visitfinland.com/images/plain-http.jpeg',
+			'https://cdn-datahub.visitfinland.com.example.net/images/look-alike.jpeg',
+			'https://user@cdn-datahub.visitfinland.com:8443/images/port.jpeg',
+		);
+		foreach ( $bad as $url ) {
+			$sup                                 = fixture( SUP );
+			$sup['productImages'][0]['largeUrl'] = $url;
+			sync_setup( array( $sup ) );
+			run_sync();
+			assert_same( array( $sup['productImages'][1]['largeUrl'] ), $GLOBALS['wpt']['downloads'], $url );
+		}
+	}
+);
+
+test(
+	'kuvat: a site can allow another image host with a filter',
+	function () {
+		$sup                                 = fixture( SUP );
+		$sup['productImages'][0]['largeUrl'] = 'https://kuvat.example.fi/sup.jpeg';
+		sync_setup( array( $sup ) );
+		add_filter( 'vfd_image_hosts', static fn( array $hosts ) => array_merge( $hosts, array( 'kuvat.example.fi' ) ) );
+		run_sync();
+		assert_same( 2, count( $GLOBALS['wpt']['downloads'] ) );
+	}
+);
