@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.7
+Stable tag: 0.6.8
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.8 =
+* The matkailusivu of each language is pinned when it is first found. Relinking its Polylang translations no longer moves the kohteet, URLs and rewrite rules of a language; saving the settings takes the language versions again. A version that is not a page, or is in the trash, is never the matkailusivu.
+* Machine translation output is cleaned before it is saved: the name, excerpt and link titles of a käsin lisätty kohde are plain text, and its content and lisätietoa, as well as the translated lisätietoa of a DataHub-kohde, go through wp_kses_post().
 
 = 0.6.7 =
 * "Käännä uudelleen" translates only the language version it was clicked on, and only while that version is still linked to the Finnish version it was translated from. Before, it wrote to whichever post was linked to the Finnish version in that language.
