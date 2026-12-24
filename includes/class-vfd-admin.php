@@ -79,8 +79,9 @@ final class Vfd_Admin {
 			if ( ! $first ) {
 				$current['api_key'] = is_wp_error( $result ) ? $current['api_key'] : $key; // second pass of the same save
 			} elseif ( is_wp_error( $result ) ) {
+				// WordPress prints settings errors as HTML, and the error can carry text of DataHub's response.
 				/* translators: %s: error message from DataHub */
-				add_settings_error( Vfd_Settings::OPTION, 'vfd_key', sprintf( __( 'API-avainta ei tallennettu, koska DataHub ei hyväksynyt sitä: %s', 'circleone-datahub' ), $result->get_error_message() ) );
+				add_settings_error( Vfd_Settings::OPTION, 'vfd_key', sprintf( __( 'API-avainta ei tallennettu, koska DataHub ei hyväksynyt sitä: %s', 'circleone-datahub' ), esc_html( $result->get_error_message() ) ) );
 			} else {
 				$current['api_key'] = $key;
 				add_settings_error( Vfd_Settings::OPTION, 'vfd_key', __( 'API-avain toimii ja tallennettiin.', 'circleone-datahub' ), 'success' );

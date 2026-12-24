@@ -1168,6 +1168,10 @@ function wp_remote_get( $url, $args = array() ) {
 	$GLOBALS['vfd_test_http_requests'][] = $url;
 	return array_shift( $GLOBALS['vfd_test_http'] ) ?? new WP_Error( 'http_request_failed', 'no response queued' );
 }
+/** The same queue as wp_remote_get(): the DataHub client posts its GraphQL queries. */
+function wp_remote_post( $url, $args = array() ) {
+	return wp_remote_get( $url, $args );
+}
 function wp_remote_retrieve_response_code( $response ) {
 	return is_array( $response ) ? ( $response['response']['code'] ?? '' ) : '';
 }
