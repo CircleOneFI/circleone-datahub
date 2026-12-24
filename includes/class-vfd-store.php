@@ -150,7 +150,7 @@ final class Vfd_Store {
 
 	/** @return int[] */
 	public static function query( array $args ): array {
-		return array_map(
+		$ids = array_map(
 			'intval',
 			get_posts(
 				array_merge(
@@ -168,6 +168,12 @@ final class Vfd_Store {
 				)
 			)
 		);
+		if ( isset( $args['meta_key'], $args['meta_value'] ) ) {
+			// MySQL matches a meta key whatever its case (and accents): "VFD_DATAHUB_ID" from the Custom Fields box is not the field.
+			$wanted = strtolower( trim( (string) $args['meta_value'] ) );
+			$ids    = array_values( array_filter( $ids, static fn( $id ) => strtolower( trim( (string) get_post_meta( $id, (string) $args['meta_key'], true ) ) ) === $wanted ) );
+		}
+		return $ids;
 	}
 
 	/**

@@ -262,3 +262,21 @@ test(
 		assert_same( $keys, apply_filters( 'pll_copy_post_metas', $keys, false, 1, 2, 'en' ) );
 	}
 );
+
+test(
+	'oikeudet: a DataHub-id under another spelling of the field name does not adopt a kohde',
+	function () {
+		sync_setup( sakyla_products() );
+		$user = log_in( 'contributor' );
+		$own  = manual_kohde( 'Oma kohde' );
+		written_by( $own, $user, 'draft' );
+		add_post_meta( $own, 'VFD_DATAHUB_ID', CHURCH ); // the Custom Fields box: a key WordPress does not know, which MySQL matches whatever its case
+		log_out();
+
+		run_sync();
+
+		assert_same( false, in_array( $own, Vfd_Store::group( CHURCH ), true ) );
+		assert_same( 'Oma kohde', get_post( $own )->post_title );
+		assert_same( Vfd_Source::Manual, Vfd_Source::of_post( $own ) );
+	}
+);

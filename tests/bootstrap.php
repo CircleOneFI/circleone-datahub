@@ -754,13 +754,31 @@ function delete_post_thumbnail( $post ) {
 }
 
 /** Clause match for meta queries: '=', '!=', 'IN', 'EXISTS', 'NOT EXISTS'. */
+/** Like MySQL's default collation, a meta key matches whatever its case: "VFD_SOURCE" is "vfd_source". */
 function wpt_meta_clause( int $id, array $clause ): bool {
-	$exists  = isset( $GLOBALS['wpt']['meta'][ $id ][ $clause['key'] ] );
-	$value   = $GLOBALS['wpt']['meta'][ $id ][ $clause['key'] ] ?? null;
+	foreach ( $GLOBALS['wpt']['meta'][ $id ] ?? array() as $key => $value ) {
+		if ( strtolower( (string) $key ) === strtolower( (string) $clause['key'] ) && wpt_meta_row( $value, $clause ) ) {
+			return true;
+		}
+	}
+	return strtoupper( $clause['compare'] ?? '' ) === 'NOT EXISTS' && ! wpt_meta_row_exists( $id, (string) $clause['key'] );
+}
+
+function wpt_meta_row_exists( int $id, string $key ): bool {
+	foreach ( $GLOBALS['wpt']['meta'][ $id ] ?? array() as $stored => $value ) {
+		if ( $value !== null && strtolower( (string) $stored ) === strtolower( $key ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function wpt_meta_row( mixed $value, array $clause ): bool {
+	$exists  = $value !== null;
 	$compare = strtoupper( $clause['compare'] ?? ( isset( $clause['value'] ) ? '=' : 'EXISTS' ) );
 	return match ( $compare ) {
 		'EXISTS'     => $exists,
-		'NOT EXISTS' => ! $exists,
+		'NOT EXISTS' => false, // decided by wpt_meta_clause() over every row
 		'='          => $exists && strtolower( (string) $value ) === strtolower( (string) $clause['value'] ),
 		'!='         => $exists && strtolower( (string) $value ) !== strtolower( (string) $clause['value'] ),
 		'IN'         => $exists && in_array( (string) $value, array_map( 'strval', (array) $clause['value'] ), true ),
