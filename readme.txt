@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.9
+Stable tag: 0.7.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.0 =
+* Images are downloaded only from DataHub's image service (https://cdn-datahub.visitfinland.com). An image at any other address is skipped and logged. The filter `vfd_image_hosts` can add hosts.
+* The error DataHub gives when it refuses a new API key is shown as text on the settings page.
 
 = 0.6.9 =
 * With Polylang's media translation, only a row of the same file is a language version of an image. An image someone links into the Polylang group of a plugin image is not shown on DataHub-kohteet, gets no copyright, caption, alt text or parent from the sync, and is never deleted with the plugin's image.
