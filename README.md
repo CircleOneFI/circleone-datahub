@@ -11,6 +11,7 @@ Lisäosa on kehitetty Säkylän kunnalle (kuntakoodi 783) ja on yleiskäyttöine
 - [Käyttöönotto](#käyttöönotto)
 - [Sivujen rakentaminen](#sivujen-rakentaminen)
 - [Kohteet](#kohteet)
+- [Oikeudet](#oikeudet)
 - [Synkronointi](#synkronointi)
 - [Kielet ja konekäännös](#kielet-ja-konekäännös)
 - [Matkailusivu, URL:t ja sivupuu](#matkailusivu-urlt-ja-sivupuu)
@@ -238,13 +239,11 @@ Piilotetun metakentän `_vfd_raw_data` raakadata on poikkeus: se säilytetään 
 
 Toimittaja lisää kohteen kohdassa **Matkailukohteet > Lisää kohde** samoilla oikeuksilla kuin artikkelin. Kaikki kentät ovat muokattavia, ja lisäksi on vapaita lisälinkkejä (otsikko ja URL). Uusi kohde merkitään käsin lisätyksi, ja se sijoitetaan matkailusivun alle tallennettaessa.
 
-Kun yritys lisää kohteen myöhemmin DataHubiin, liitä DataHubin tuote-id kohteen kenttään **DataHub-id**. Seuraava synkronointi tekee kohteesta DataHub-kohteen: DataHub-kentät ylikirjoitetaan, mutta kategoriat, lisätietoa ja piilotus säilyvät, eikä sivustolle synny kaksoiskappaletta. Kaksoiskappaleita ei tunnisteta automaattisesti nimen tai osoitteen perusteella.
+Kun yritys lisää kohteen myöhemmin DataHubiin, toimittaja liittää DataHubin tuote-id:n kohteen kenttään **DataHub-id**. Muille käyttäjille kenttä on vain luku (ks. [Oikeudet](#oikeudet)). Seuraava synkronointi tekee kohteesta DataHub-kohteen: DataHub-kentät ylikirjoitetaan, mutta kategoriat, lisätietoa ja piilotus säilyvät, eikä sivustolle synny kaksoiskappaletta. Kaksoiskappaleita ei tunnisteta automaattisesti nimen tai osoitteen perusteella.
 
 ### Oikeudet ja kieliversiot
 
-Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät myös muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjällä on oikeus muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna.
-
-Piilotuksen poisto julkaisee kohteen uudelleen vain, jos käyttäjällä on julkaisuoikeus. Muuten kohde jää odottamaan tarkistusta. Synkronointi ja WP-CLI toimivat ilman käyttäjää eivätkä kuulu näiden rajoitusten piiriin.
+Tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin, mutta vain niihin, joita käyttäjä saa muokata. Kaikki oikeussäännöt ovat osiossa [Oikeudet](#oikeudet).
 
 ### Poistuneet, piilotetut ja roskakorissa olevat kohteet
 
@@ -298,6 +297,67 @@ Polylangin asetus **Synkronointi > Mukautetut kentät** ei koske kohteiden kentt
 #### CircleOne Polylang-uudelleenkäännös
 
 Jos sivustolla on lisäosa [CircleOne Polylang-uudelleenkäännös](https://github.com/CircleOneFI/circleone-polylang-retranslate), sen Uudelleenkäännä-osio ei näy kohteiden muokkausnäkymässä. Se kääntäisi kohteen suoraan Polylangilla ja ohittaisi tämän lisäosan käännössäännöt: nimeä ei käännetä, DataHubin oma kieliversio voittaa, eikä yhteystietoja lähetetä DeepL:lle. Lisäksi seuraava synkronointi voisi korvata tuloksen. Rajaus vaatii uudelleenkäännöslisäosan version 2.2.0 tai uudemman. Käsin lisätyn kohteen muuttuneet käännökset päivitetään tämän lisäosan omalla **Käännä uudelleen** -toiminnolla.
+
+## Oikeudet
+
+Kohteet noudattavat WordPressin artikkelioikeuksia: jos käyttäjä saa muokata artikkelia, hän saa muokata samassa tilassa olevaa kohdetta. Lisäosa tiukentaa näitä oikeuksia muutamassa kohdassa, koska synkronointi kirjoittaa kohteisiin sivuston nimissä ja Polylangin kieliversiolinkkejä voi muuttaa kuka tahansa muokkausoikeuden haltija. Tässä osiossa *toimittaja* tarkoittaa käyttäjää, joka saa muokata muiden artikkeleita (WordPressin roolit Päätoimittaja ja Ylläpitäjä).
+
+### Kuka saa tehdä mitä
+
+| Toiminto | Kuka |
+|---|---|
+| Asetukset, synkronoinnin käynnistys ja peruminen, älä tuo -lista | Ylläpitäjä (`manage_options`) |
+| Käsin lisätyn kohteen luonti ja muokkaus | Kuten artikkelissa: avustaja omia luonnoksiaan, kirjoittaja omia kohteitaan, toimittaja kaikkia |
+| Kohteen julkaisu ja piilotuksen poisto julkaistuksi | Julkaisuoikeuden haltija. Muilla piilotuksen poisto jättää kohteen odottamaan tarkistusta. |
+| DataHub-kohteen paikalliset kentät (kategoriat, lisätietoa, piilotus) | Toimittaja: DataHub-kohteella ei ole kirjoittajaa, joten muokkaus vaatii oikeuden muiden artikkeleihin |
+| DataHub-kohteen nimi, kuvaus ja DataHub-kentät | Ei kukaan adminissa: synkronointi kirjoittaa ne, ja virheet korjataan DataHubissa |
+| Kentät **DataHub-id** ja **Lähde** | Toimittaja ja sivusto itse |
+| **Käännä uudelleen** | Käyttäjä, joka saa muokata kyseistä kieliversiota, vain käsin lisätyille kohteille ja vain konekäännösoikeudella (ks. alla) |
+
+### Kohteen tunniste
+
+DataHub-id ja lähde ratkaisevat, mihin DataHubin tuotteeseen synkronointi kohteen yhdistää. Siksi vain toimittaja tai sivusto itse saa muuttaa niitä. Sääntö pätee kaikkiin reitteihin: ACF-lomakkeessa kenttä on muille vain luku, eikä arvo muutu myöskään REST-rajapinnan tai Mukautetut kentät -laatikon kautta. Kun Polylang luo uuden käännöksen, se kopioi tunnisteen vain toimittajan luomaan versioon. Konekäännösmerkintä (`vfd_machine_translated`) noudattaa samaa sääntöä.
+
+### Kieliversiot
+
+Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjä saa muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna. Kun ajastettu kieliversio julkaistaan, lisäosa toimii version kirjoittajan oikeuksin.
+
+### Polylangin linkit eivät ole omistusta
+
+Polylangissa kuka tahansa, joka saa muokata postausta, voi linkittää sen toisen postauksen kieliversioksi. Lisäosa ei siksi päättele mitään pelkästä linkistä:
+
+- **Kohteet**: DataHub-kohteen kieliversioita ovat vain postaukset, joissa on itsessään kohteen DataHub-id ja joihin synkronointi on kirjoittanut. Kohteeseen linkitetty vieras postaus ei saa kohteen tietoja eikä tule synkronoinnin ylikirjoittamaksi.
+- **Kuvat**: kuvan kieliversio on Polylang-ryhmän rivi, jolla on sama tiedosto kuin alkuperäisellä. Ryhmään linkitettyä vierasta kuvaa ei käytetä eikä poisteta.
+- **Matkailusivu**: asetuksissa valitaan oletuskielen matkailusivu. Muiden kielten sivut lukitaan, kun ne löytyvät ensimmäisen kerran. Sen jälkeen ne vaihtuvat vain, kun ylläpitäjä tallentaa asetukset. Jos vaihdat matkailusivun kieliversiota, tallenna asetukset sen jälkeen.
+- **Käännä uudelleen** kirjoittaa vain siihen kieliversioon, jossa painiketta painettiin, ja vain jos se on yhä lähdeversion kieliversio.
+
+### Konekäännös
+
+Synkronointi ja käsin lisätyn kohteen julkaisu konekääntävät puuttuvat kieliversiot sivuston nimissä, kun ylläpitäjä on ottanut konekäännöksen käyttöön asetuksista. Käyttäjä voi käynnistää käännöksen itse vain **Käännä uudelleen** -painikkeella:
+
+- Painike on vain käsin lisätyillä kohteilla. DataHub-kohteen käännös uusitaan synkronoinnissa, ja lisäosa torjuu myös muokatun pyynnön.
+- Käännös korvaa vain sen kieliversion, jota käyttäjä saa muokata.
+- Polylang Pro 3.8 ja uudemmat voivat rajata konekäännöksen rooleittain (`define( 'PLL_ENABLE_MACHINE_TRANSLATION_CAPABILITIES', true );` wp-config.php:ssä). Silloin painike näkyy vain käyttäjälle, jolla on oikeus `machine_translate`, ja ylläpitäjälle. Ilman vakiota oikeus on kaikilla.
+- Epäonnistuneen käännöksen virheilmoitus näytetään käyttäjälle palvelimelta, ei osoiteriviltä, joten linkki ei voi tuoda ilmoitukseen omaa tekstiään.
+
+### Kentät ja osoitteet
+
+- Kohteen kentät muokataan ACF-lomakkeella. WordPressin oma Mukautetut kentät -laatikko ei kirjoita kohteen `vfd_`-kenttiin kenellekään, ei myöskään kohteen revision tai automaattisen tallennuksen kautta. ACF Pro 6.8.11 ja uudemmat estävät saman ACF-kentille, mutta lisäosan este ei riipu ACF:n versiosta.
+- Osoitekenttiin tallentuu vain http- tai https-osoite, kirjoittipa sen toimittaja, synkronointi tai jokin muu ACF-tallennus. Sama koskee toistuvien rivien osoitteita, kuten lisälinkkejä ja somelinkkejä. Lomake kertoo, miksi esimerkiksi `javascript:`-alkuinen osoite ei kelpaa.
+
+### Julkinen näkyvyys
+
+Kohteen Markdown-versio sisältää kentät vain, kun kohde on julkaistu, sillä ei ole salasanaa eikä se ole piilotettu. Sivupuuhun lisätään vain julkaistut, piilottamattomat kohteet, eikä adminissa tai REST-pyynnöissä lisätä mitään.
+
+### Sivusto, cron ja WP-CLI
+
+Synkronointi, cron-tehtävät ja WP-CLI ilman `--user`-valitsinta toimivat sivuston nimissä, eivätkä yllä kuvatut käyttäjärajoitukset koske niitä. WP-CLI `--user`-valitsimella toimii kyseisen käyttäjän oikeuksin.
+
+### Tunnetut rajoitukset
+
+- Cronin luomilla konekäännetyillä kieliversioilla ei ole kirjoittajaa. Siksi käsin lisätyn kohteen kirjoittaja ei voi muokata tai piilottaa niitä, vaan sen tekee toimittaja.
+- Matkailusivun kieliversio lukitaan vasta, kun se löytyy ensimmäisen kerran. Sitä ennen tyhjään kielipaikkaan linkitetty sivu voi tulla lukituksi. Tarkista matkailusivun kieliversiot, kun lisäät sivustolle kielen, ja tallenna asetukset.
+- Polylang Pro 3.9.3 näyttää tarkistavan kieliversiolinkkien tallennuksessa vain yleisen muokkausoikeuden. Asiaa ei ole vielä vahvistettu toimivalla sivustolla. Lisäosa ei luota linkkeihin millään yllä kuvatulla reitillä, mutta asia koskisi sivuston muita postauksia, joten se raportoidaan Polylangin kehittäjälle vahvistuksen jälkeen.
 
 ## Synkronointi
 
