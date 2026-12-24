@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.6
+Stable tag: 0.6.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.7 =
+* "Käännä uudelleen" translates only the language version it was clicked on, and only while that version is still linked to the Finnish version it was translated from. Before, it wrote to whichever post was linked to the Finnish version in that language.
+* A translation started by a logged-in user does not overwrite a language version that user may not edit.
 
 = 0.6.6 =
 * An update is installed only from the plugin zip of this plugin's own GitHub release. Before, a zip anywhere on github.com was accepted.
