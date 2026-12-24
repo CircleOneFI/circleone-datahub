@@ -470,9 +470,14 @@ final class Vfd_Translations {
 	 * käsin lisätty kohde. The user's right to edit this post was checked, so
 	 * the translation is written only while this post is still the source's
 	 * version in its language: the source's Polylang group may have been
-	 * relinked to another user's kohde since.
+	 * relinked to another user's kohde since. A version of a DataHub-kohde is
+	 * refused.
 	 */
 	public static function retranslate( int $post_id, ?Vfd_Translator $translator = null ): true|WP_Error {
+		// A DataHub-kohde is retranslated by the sync, field by field; the editor shows no button for it.
+		if ( Vfd_Source::of_post( $post_id ) !== Vfd_Source::Manual ) {
+			return new WP_Error( 'vfd_mt_datahub', __( 'DataHub-kohteen käännös uusitaan automaattisesti synkronoinnissa.', 'circleone-datahub' ) );
+		}
 		$mt     = get_post_meta( $post_id, Vfd_Store::META_MT, true );
 		$source = is_array( $mt ) && ! empty( $mt['source_id'] ) ? (int) $mt['source_id'] : Vfd_Store::primary( Vfd_Store::versions( $post_id ) );
 		if ( ! $source || $source === $post_id ) {

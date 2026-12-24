@@ -188,22 +188,42 @@ final class Vfd_Editor {
 			wp_die( esc_html__( 'Sinulla ei ole oikeutta muokata tätä kohdetta.', 'circleone-datahub' ), 403 );
 		}
 		$result = Vfd_Translations::retranslate( $post_id );
-		$status = is_wp_error( $result ) ? 'error:' . rawurlencode( $result->get_error_message() ) : 'ok';
-		wp_safe_redirect( add_query_arg( 'vfd_retranslated', $status, get_edit_post_link( $post_id, 'url' ) ) );
+		if ( is_wp_error( $result ) ) {
+			self::remember_retranslate_error( $result );
+		}
+		wp_safe_redirect( add_query_arg( 'vfd_retranslated', is_wp_error( $result ) ? 'error' : 'ok', get_edit_post_link( $post_id, 'url' ) ) );
 		exit;
 	}
 
+	/**
+	 * The error of a failed "Käännä uudelleen" waits for the user's next
+	 * screen. It travels in a transient, not in the address, so a link cannot
+	 * put a text of its own in an admin notice.
+	 */
+	public static function remember_retranslate_error( WP_Error $error ): void {
+		set_transient( self::retranslate_error_key(), $error->get_error_message(), MINUTE_IN_SECONDS );
+	}
+
+	private static function retranslate_error_key(): string {
+		return 'vfd_retranslate_error_' . get_current_user_id();
+	}
+
 	public static function retranslate_notice(): void {
-		$status = isset( $_GET['vfd_retranslated'] ) ? sanitize_text_field( wp_unslash( $_GET['vfd_retranslated'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( $status === '' ) {
-			return;
-		}
+		$status = isset( $_GET['vfd_retranslated'] ) ? sanitize_key( wp_unslash( $_GET['vfd_retranslated'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( $status === 'ok' ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Kieliversio käännettiin uudelleen.', 'circleone-datahub' ) . '</p></div>';
-		} else {
-			/* translators: %s: error message */
-			echo '<div class="notice notice-error"><p>' . esc_html( sprintf( __( 'Käännös epäonnistui: %s', 'circleone-datahub' ), rawurldecode( substr( $status, 6 ) ) ) ) . '</p></div>';
+			return;
 		}
+		if ( $status !== 'error' ) {
+			return;
+		}
+		$message = (string) get_transient( self::retranslate_error_key() );
+		delete_transient( self::retranslate_error_key() );
+		if ( $message === '' ) {
+			return;
+		}
+		/* translators: %s: error message */
+		echo '<div class="notice notice-error"><p>' . esc_html( sprintf( __( 'Käännös epäonnistui: %s', 'circleone-datahub' ), $message ) ) . '</p></div>';
 	}
 
 	/* ------------------------------------------------------------ list table */

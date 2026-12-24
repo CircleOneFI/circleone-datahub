@@ -326,3 +326,49 @@ test(
 		assert_same( $content, get_post( $en )->post_content, 'the English version of another user' );
 	}
 );
+
+test(
+	'Käännä uudelleen: a version of a DataHub-kohde is never retranslated as a käsin lisätty kohde',
+	function () {
+		sync_setup( array( fixture( METSO ) ) );
+		run_sync();
+		$uk     = kohde( METSO, 'uk' )->ID;
+		$before = get_post( $uk )->post_content;
+		Fake_Translator::reset();
+		$result = Vfd_Translations::retranslate( $uk, new Fake_Translator( 0 ) );
+		assert_true( is_wp_error( $result ) && $result->get_error_code() === 'vfd_mt_datahub', 'refused' );
+		assert_same( array(), Fake_Translator::$sent, 'nothing sent to translation' );
+		assert_same( $before, get_post( $uk )->post_content );
+	}
+);
+
+/** @return string What retranslate_notice() prints for the query string. */
+function retranslate_notice_for( string $status ): string {
+	$_GET['vfd_retranslated'] = $status;
+	ob_start();
+	Vfd_Editor::retranslate_notice();
+	unset( $_GET['vfd_retranslated'] );
+	return (string) ob_get_clean();
+}
+
+test(
+	'Käännä uudelleen: the notice never shows text from the address',
+	function () {
+		sync_setup( array() );
+		log_in( 'editor' );
+		assert_true( ! str_contains( retranslate_notice_for( 'error:Tilisi on suljettu, soita 0700 123 456' ), 'Tilisi' ), 'an error text in the address is not shown' );
+		assert_same( '', retranslate_notice_for( 'jotain muuta' ) );
+	}
+);
+
+test(
+	'Käännä uudelleen: the notice shows the error of the user\'s own failed translation once',
+	function () {
+		sync_setup( array() );
+		log_in( 'editor' );
+		Vfd_Editor::remember_retranslate_error( new WP_Error( 'vfd_mt_budget', 'Merkkiraja <täynnä>' ) );
+		$notice = retranslate_notice_for( 'error' );
+		assert_contains( 'Käännös epäonnistui: Merkkiraja &lt;täynnä&gt;', $notice );
+		assert_true( ! str_contains( retranslate_notice_for( 'error' ), 'Merkkiraja' ), 'shown once' );
+	}
+);
