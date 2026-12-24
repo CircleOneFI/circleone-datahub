@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.8
+Stable tag: 0.6.9
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.9 =
+* With Polylang's media translation, only a row of the same file is a language version of an image. An image someone links into the Polylang group of a plugin image is not shown on DataHub-kohteet, gets no copyright, caption, alt text or parent from the sync, and is never deleted with the plugin's image.
 
 = 0.6.8 =
 * The matkailusivu of each language is pinned when it is first found. Relinking its Polylang translations no longer moves the kohteet, URLs and rewrite rules of a language; saving the settings takes the language versions again. A version that is not a page, or is in the trash, is never the matkailusivu.
