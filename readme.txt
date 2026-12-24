@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.6.3
+Stable tag: 0.6.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.6.4 =
+* Only a toimittaja (a user who may edit other users' posts) can give a kohde its DataHub-id or change its source: in the edit screen, where the field is read-only for others, over the REST API and when Polylang copies fields to a new translation.
+* When WordPress publishes a scheduled language version, its save reaches only the versions the author of that version may edit. Before, it acted as the site and could lift piilotus or change kategoriat and shared fields of the other versions.
 
 = 0.6.3 =
 * The sync finds the language versions of a DataHub-kohde only from kohteet that carry its DataHub-id. A Polylang translation link to another post no longer makes the sync write to that post, and a kohde that gets the DataHub-id of an already imported product does not replace one of its language versions.
