@@ -361,6 +361,9 @@ function doing_action( $hook = null ) {
 function wp_cache_delete( $key, $group = '' ) {
 	return true;
 }
+/** The stub keeps no post cache, so there is nothing to clear. */
+function clean_post_cache( $post ) {
+}
 
 /* ------------------------------------------------------------ options, cron, mail */
 

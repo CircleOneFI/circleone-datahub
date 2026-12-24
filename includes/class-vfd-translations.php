@@ -393,6 +393,9 @@ final class Vfd_Translations {
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}
+			if ( ! isset( $versions[ $lang ] ) && ! self::may_add_versions( $source_id ) ) {
+				break; // withdrawn while its texts were translated
+			}
 			$segments = self::content_segments( (string) ( $post->post_content ?? '' ) );
 			$content  = '';
 			foreach ( $segments as $i => $segment ) {
@@ -523,7 +526,7 @@ final class Vfd_Translations {
 		return current_user_can( 'machine_translate' );
 	}
 
-	/** @return int[] Published käsin lisätyt kohteet in the default language that lack a site language. */
+	/** @return int[] Published käsin lisätyt kohteet in the default language without a password that lack a site language. */
 	public static function manual_queue(): array {
 		if ( ! Vfd_Lang::is_multilingual() ) {
 			return array();
@@ -538,7 +541,7 @@ final class Vfd_Translations {
 				'meta_value'  => Vfd_Source::Manual->value,
 			)
 		) as $post_id ) {
-			if ( Vfd_Lang::of_post( $post_id ) === $default && array_diff( $site, array_keys( Vfd_Store::versions( $post_id ) ) ) ) {
+			if ( Vfd_Lang::of_post( $post_id ) === $default && (string) get_post( $post_id )->post_password === '' && array_diff( $site, array_keys( Vfd_Store::versions( $post_id ) ) ) ) {
 				$queue[] = $post_id;
 			}
 		}
@@ -558,9 +561,16 @@ final class Vfd_Translations {
 		}
 	}
 
-	/** Missing versions are made only for a published, not hidden käsin lisätty kohde of the default language. */
+	/**
+	 * Missing versions are made only for a published käsin lisätty kohde of
+	 * the default language without a password or piilotus: a new version is
+	 * public and has no password. The post is read from the database again,
+	 * because a sync may have cached it earlier in the same request.
+	 */
 	private static function may_add_versions( int $source_id ): bool {
-		return Vfd_Lang::of_post( $source_id ) === Vfd_Lang::default_language() && get_post_status( $source_id ) === 'publish' && ! Vfd_Store::is_hidden( $source_id );
+		clean_post_cache( $source_id );
+		$post = get_post( $source_id );
+		return $post && $post->post_status === 'publish' && (string) $post->post_password === '' && Vfd_Lang::of_post( $source_id ) === Vfd_Lang::default_language() && ! Vfd_Store::is_hidden( $source_id );
 	}
 
 	public static function run_manual_event( int $post_id ): void {

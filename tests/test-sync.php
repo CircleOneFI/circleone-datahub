@@ -524,3 +524,33 @@ test(
 		assert_same( 3, count( Vfd_Store::versions( $a ) ) );
 	}
 );
+
+test(
+	'sync: a password protected käsin lisätty kohde gets no machine translated versions without its password',
+	function () {
+		sync_setup( array() );
+		$fi = manual_kohde( 'Suojattu' );
+		wp_update_post(
+			array(
+				'ID'            => $fi,
+				'post_password' => 'salasana',
+			)
+		);
+		run_sync();
+		Vfd_Translations::run_manual_event( $fi );
+		assert_same( array( 'fi' ), array_keys( Vfd_Store::versions( $fi ) ) );
+	}
+);
+
+test(
+	'sync: a käsin lisätty kohde trashed while its own texts are translated gets no new version',
+	function () {
+		sync_setup( array() );
+		$fi                      = manual_kohde( 'Kesken' );
+		Fake_Translator::$before = static function () use ( $fi ): void {
+			wp_trash_post( $fi ); // during the request for this very kohde
+		};
+		run_sync();
+		assert_same( array( 'fi' ), array_keys( Vfd_Store::versions( $fi ) ) );
+	}
+);
