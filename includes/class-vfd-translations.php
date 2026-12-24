@@ -346,6 +346,9 @@ final class Vfd_Translations {
 			if ( $lang === $source || ( isset( $versions[ $lang ] ) && ! $overwrite ) ) {
 				continue; // olemassa olevaa kieliversiota ei kosketa
 			}
+			if ( isset( $versions[ $lang ] ) && is_user_logged_in() && ! current_user_can( 'edit_post', $versions[ $lang ] ) ) {
+				continue; // a logged-in user's translation reaches only the versions they may edit
+			}
 			$result = $translator->translate( $texts, $source, $lang );
 			if ( is_wp_error( $result ) ) {
 				return $result;
@@ -428,12 +431,22 @@ final class Vfd_Translations {
 		return self::manual_hashes( $source_id ) !== (array) ( $mt['hashes'] ?? array() );
 	}
 
-	/** "Käännä uudelleen": overwrite one machine translated version of a käsin lisätty kohde. */
+	/**
+	 * "Käännä uudelleen": overwrite one machine translated version of a
+	 * käsin lisätty kohde. The user's right to edit this post was checked, so
+	 * the translation is written only while this post is still the source's
+	 * version in its language: the source's Polylang group may have been
+	 * relinked to another user's kohde since.
+	 */
 	public static function retranslate( int $post_id, ?Vfd_Translator $translator = null ): true|WP_Error {
 		$mt     = get_post_meta( $post_id, Vfd_Store::META_MT, true );
 		$source = is_array( $mt ) && ! empty( $mt['source_id'] ) ? (int) $mt['source_id'] : Vfd_Store::primary( Vfd_Store::versions( $post_id ) );
 		if ( ! $source || $source === $post_id ) {
 			return new WP_Error( 'vfd_mt_no_source', __( 'Kohteella ei ole suomenkielistä versiota, josta kääntää.', 'circleone-datahub' ) );
+		}
+		// The translation goes to the source's version in this language: it must be this post, whose edit right was checked.
+		if ( (int) ( Vfd_Store::versions( $source )[ Vfd_Lang::of_post( $post_id ) ] ?? 0 ) !== $post_id ) {
+			return new WP_Error( 'vfd_mt_not_linked', __( 'Tämä kieliversio ei ole enää linkitetty suomenkieliseen versioon, josta se käännettiin. Tarkista kohteen kieliversiot.', 'circleone-datahub' ) );
 		}
 		$translator ??= Vfd_Sync::make_translator( (int) Vfd_Settings::get( 'char_budget' ) );
 		$result       = self::translate_manual( $source, $translator, array( Vfd_Lang::of_post( $post_id ) ), true );

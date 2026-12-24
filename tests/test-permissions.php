@@ -280,3 +280,49 @@ test(
 		assert_same( Vfd_Source::Manual, Vfd_Source::of_post( $own ) );
 	}
 );
+
+/* ---------------------------------------------------------------- Käännä uudelleen */
+
+test(
+	'oikeudet: "Käännä uudelleen" writes only to the version it was asked for, not to the one its source is linked to now',
+	function () {
+		sync_setup( array() );
+		$fi = manual_kohde( 'Kesäkahvila' );
+		run_sync();
+		$en     = Vfd_Store::versions( $fi )['en'];
+		$author = log_in( 'author' );
+		written_by( $fi, $author );
+		$other = manual_kohde( 'Someone else\'s café', 'en' );
+		Vfd_Lang::link(
+			array(
+				'fi' => $fi,
+				'en' => $other,
+			)
+		); // the author links their Finnish version to another user's published English kohde
+		log_in( 'editor' );
+
+		$result = Vfd_Translations::retranslate( $en, new Fake_Translator( 0 ) );
+
+		assert_true( is_wp_error( $result ) );
+		assert_same( 'Someone else\'s café', get_post( $other )->post_title );
+		assert_same( '<!-- wp:paragraph --><p>Kuvaus</p><!-- /wp:paragraph -->', get_post( $other )->post_content );
+	}
+);
+
+test(
+	'oikeudet: a translation does not overwrite a language version its user may not edit',
+	function () {
+		sync_setup( array() );
+		$fi = manual_kohde( 'Kesäkahvila' );
+		run_sync();
+		$en      = Vfd_Store::versions( $fi )['en'];
+		$content = get_post( $en )->post_content;
+		$user    = log_in( 'author' );
+		written_by( $fi, $user );
+		editor_saves( $fi, array(), array( 'post_content' => '<!-- wp:paragraph --><p>Uusi kuvaus</p><!-- /wp:paragraph -->' ) );
+
+		Vfd_Translations::translate_manual( $fi, new Fake_Translator( 0 ), array( 'en' ), true );
+
+		assert_same( $content, get_post( $en )->post_content, 'the English version of another user' );
+	}
+);

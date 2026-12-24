@@ -33,7 +33,7 @@ Companies type the DataHub values themselves, so `Vfd_Fields::text()` (one line,
 
 ## An editor's save reaches only the versions its user may edit
 
-`Vfd_Store::after_editor_save()` copies piilotus, kategoriat and a käsin lisätty kohde's shared fields to the other language versions. A logged-in user changes only the versions they have `edit_post` for, and lifting piilotus restores a public status only with `publish_post`; without it the kohde becomes `pending`. When cron publishes a scheduled version (`publish_future_post`), WordPress runs the save without a user, so it acts for the version's author (`Vfd_Store::actor()`). Otherwise no user (cron, WP-CLI without `--user`) means the site itself and is not limited. `tests/test-permissions.php` covers this with `log_in( $role )`, `log_out()`, `written_by()` and `cron_publishes()`.
+`Vfd_Store::after_editor_save()` copies piilotus, kategoriat and a käsin lisätty kohde's shared fields to the other language versions. A logged-in user changes only the versions they have `edit_post` for, and lifting piilotus restores a public status only with `publish_post`; without it the kohde becomes `pending`. When cron publishes a scheduled version (`publish_future_post`), WordPress runs the save without a user, so it acts for the version's author (`Vfd_Store::actor()`). Otherwise no user (cron, WP-CLI without `--user`) means the site itself and is not limited. A logged-in user's translation (`translate_manual()`) overwrites only versions they may edit, and "Käännä uudelleen" (`retranslate()`) refuses unless the clicked version is still the source's version in its language. `tests/test-permissions.php` covers this with `log_in( $role )`, `log_out()`, `written_by()` and `cron_publishes()`.
 
 ## Markdown
 
