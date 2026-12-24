@@ -138,7 +138,21 @@ function get_current_user_id() {
  * edit_post and publish_post map to the primitive ones by author and status.
  */
 function current_user_can( $capability, ...$args ) {
-	$user = $GLOBALS['wpt']['user'];
+	return wpt_user_can( $GLOBALS['wpt']['user'], $capability, ...$args );
+}
+/** Any user log_in() created, logged in or not. */
+function user_can( $user, $capability, ...$args ) {
+	$id = is_object( $user ) ? (int) $user->ID : (int) $user;
+	return wpt_user_can(
+		isset( $GLOBALS['wpt']['users'][ $id ] ) ? array(
+			'id'   => $id,
+			'caps' => $GLOBALS['wpt']['users'][ $id ],
+		) : null,
+		$capability,
+		...$args
+	);
+}
+function wpt_user_can( ?array $user, $capability, ...$args ) {
 	if ( $user === null ) {
 		return false;
 	}
@@ -293,19 +307,31 @@ function wpt_callbacks( string $hook ): array {
 	return array_merge( ...array_values( $GLOBALS['wpt']['filters'][ $hook ] ?? array() ) );
 }
 function apply_filters( $hook, $value, ...$args ) {
-	foreach ( wpt_callbacks( $hook ) as $cb ) {
-		$value = $cb( $value, ...$args );
+	$GLOBALS['wpt_current_filter'][] = $hook;
+	try {
+		foreach ( wpt_callbacks( $hook ) as $cb ) {
+			$value = $cb( $value, ...$args );
+		}
+	} finally {
+		array_pop( $GLOBALS['wpt_current_filter'] );
 	}
 	return $value;
 }
 function do_action( $hook, ...$args ) {
-	$GLOBALS['wpt']['actions'][] = $hook;
-	foreach ( wpt_callbacks( $hook ) as $cb ) {
-		$cb( ...$args );
+	$GLOBALS['wpt']['actions'][]     = $hook;
+	$GLOBALS['wpt_current_filter'][] = $hook;
+	try {
+		foreach ( wpt_callbacks( $hook ) as $cb ) {
+			$cb( ...$args );
+		}
+	} finally {
+		array_pop( $GLOBALS['wpt_current_filter'] );
 	}
 }
+/** Like WordPress: whether a hook is running, or any hook when none is named. */
 function doing_action( $hook = null ) {
-	return false;
+	$stack = $GLOBALS['wpt_current_filter'] ?? array();
+	return $hook === null ? (bool) $stack : in_array( $hook, $stack, true );
 }
 function wp_cache_delete( $key, $group = '' ) {
 	return true;
@@ -533,7 +559,17 @@ function register_taxonomy( $taxonomy, $object_type, $args = array() ) {
 	return true;
 }
 function register_post_meta( $post_type, $meta_key, $args ) {
+	$GLOBALS['wpt']['registered_meta'][ $post_type ][ $meta_key ] = $args;
 	return true;
+}
+/**
+ * Like map_meta_cap() for edit_post_meta, which REST and the Custom Fields box
+ * check: edit_post, and the auth_callback of the registered key.
+ */
+function wpt_may_edit_post_meta( int $user_id, int $post_id, string $meta_key ): bool {
+	$args = $GLOBALS['wpt']['registered_meta'][ get_post_type( $post_id ) ][ $meta_key ] ?? array();
+	$auth = $args['auth_callback'] ?? static fn() => true;
+	return user_can( $user_id, 'edit_post', $post_id ) && (bool) call_user_func( $auth, true, $meta_key, $post_id, $user_id, 'edit_post_meta', array() );
 }
 function wp_is_post_revision( $post ) {
 	return false;
@@ -936,7 +972,17 @@ function get_field( $selector, $post_id = false, $format = true ) {
 	$name = wpt_field_name( (string) $selector );
 	return metadata_exists( 'post', (int) $post_id, $name ) ? get_post_meta( (int) $post_id, $name, true ) : null;
 }
+/** Like acf_update_value(): acf/pre_update_value may short-circuit the write. */
 function update_field( $selector, $value, $post_id = false ) {
+	$name  = wpt_field_known( (string) $selector ) ? wpt_field_name( (string) $selector ) : (string) $selector;
+	$field = array(
+		'name' => $name,
+		'key'  => (string) $selector,
+	);
+	$check = apply_filters( 'acf/pre_update_value', null, $value, $post_id, $field ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hook belongs to ACF, which names it with a slash
+	if ( $check !== null ) {
+		return (bool) $check;
+	}
 	update_post_meta( (int) $post_id, wpt_field_known( (string) $selector ) ? wpt_field_name( (string) $selector ) : (string) $selector, $value );
 	return true;
 }

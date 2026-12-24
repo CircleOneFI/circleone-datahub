@@ -40,9 +40,20 @@ final class Vfd_Lang {
 		return $ours && $setting === 'sync' ? 'copy_once' : $setting;
 	}
 
-	/** The konekäännös flag belongs to one language version: Polylang must not copy it to the others. */
+	/**
+	 * The konekäännös flag belongs to one language version: Polylang must not
+	 * copy it to the others. The DataHub-id and the source are copied only
+	 * when a toimittaja makes the translation, the only user who may set them.
+	 */
 	public static function copied_metas( mixed $keys ): mixed {
-		return is_array( $keys ) ? array_values( array_diff( $keys, array( Vfd_Store::META_MACHINE_TRANSLATED ) ) ) : $keys;
+		if ( ! is_array( $keys ) ) {
+			return $keys;
+		}
+		$dropped = array( Vfd_Store::META_MACHINE_TRANSLATED );
+		if ( ! Vfd_Store::may_set_identity( get_current_user_id() ) ) {
+			array_push( $dropped, Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID );
+		}
+		return array_values( array_diff( $keys, $dropped ) );
 	}
 
 	/**

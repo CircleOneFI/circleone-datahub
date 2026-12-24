@@ -108,12 +108,31 @@ final class Vfd_Store {
 				self::POST_TYPE,
 				$key,
 				array(
-					'type'         => 'string',
-					'single'       => true,
-					'show_in_rest' => true,
+					'type'          => 'string',
+					'single'        => true,
+					'show_in_rest'  => true,
+					'auth_callback' => array( self::class, 'may_write_meta' ),
 				)
 			);
 		}
+	}
+
+	/**
+	 * REST and the Custom Fields box: the DataHub-id, the source and the
+	 * konekäännös flag decide what the sync writes as the site, so only a
+	 * toimittaja changes them. WordPress checks edit_post as well.
+	 */
+	public static function may_write_meta( mixed $allowed, mixed $meta_key = '', mixed $post_id = 0, mixed $user_id = 0 ): bool {
+		return (int) $user_id > 0 && self::may_set_identity( (int) $user_id );
+	}
+
+	/**
+	 * Whether a user may decide which DataHub product a kohde is (its
+	 * DataHub-id and source): a toimittaja, or the site itself (user 0: the
+	 * sync, cron and WP-CLI without --user).
+	 */
+	public static function may_set_identity( int $user_id ): bool {
+		return ! $user_id || user_can( $user_id, 'edit_others_posts' );
 	}
 
 	/** Polylang: kohteet and kategoriat are translatable. */
@@ -485,6 +504,7 @@ final class Vfd_Store {
 		if ( self::$writing || get_post_type( $post_id ) !== self::POST_TYPE || in_array( get_post_status( $post_id ), array( 'auto-draft', 'trash', 'inherit' ), true ) ) {
 			return;
 		}
+		$actor         = self::actor( $post_id );
 		self::$writing = true;
 		try {
 			$source = (string) get_post_meta( $post_id, Vfd_Fields::SOURCE, true );
@@ -496,10 +516,10 @@ final class Vfd_Store {
 			if ( $id !== $datahub_id ) {
 				update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), $datahub_id, $post_id );
 			}
-			if ( $datahub_id !== '' && Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual ) {
-				// group() takes only kohteet that carry the id, so a käsin lisätty kohde brings the versions its user may edit.
+			if ( $datahub_id !== '' && Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual && self::may_set_identity( $actor ) ) {
+				// group() takes only kohteet that carry the id, so a käsin lisätty kohde brings the versions its toimittaja may edit.
 				foreach ( self::versions( $post_id ) as $id ) {
-					if ( $id !== $post_id && self::may_edit( $id ) && get_post_status( $id ) !== 'trash' && Vfd_Source::of_post( $id ) === Vfd_Source::Manual ) {
+					if ( $id !== $post_id && self::may_edit( $id, $actor ) && get_post_status( $id ) !== 'trash' && Vfd_Source::of_post( $id ) === Vfd_Source::Manual ) {
 						update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), $datahub_id, $id );
 					}
 				}
@@ -515,7 +535,7 @@ final class Vfd_Store {
 			}
 			if ( Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual && Vfd_Lang::of_post( $post_id ) === Vfd_Lang::default_language() ) {
 				foreach ( self::versions( $post_id ) as $id ) {
-					if ( $id !== $post_id && self::may_edit( $id ) ) {
+					if ( $id !== $post_id && self::may_edit( $id, $actor ) ) {
 						self::copy_shared( $post_id, $id );
 					}
 				}
@@ -523,29 +543,39 @@ final class Vfd_Store {
 		} finally {
 			self::$writing = false;
 		}
-		self::propagate_local( $post_id );
+		self::propagate_local( $post_id, $actor );
 	}
 
 	/**
-	 * Whether the current save may write to a kohde. A logged-in user needs the
-	 * right to edit it; cron and WP-CLI runs have no user and act as the site.
+	 * The user a save of a kohde acts for: the logged-in user, or the author
+	 * of a scheduled version cron publishes (WordPress runs that save without
+	 * a user). 0 is the site itself: the sync, cron and WP-CLI without --user.
 	 */
-	private static function may_edit( int $post_id ): bool {
-		return ! is_user_logged_in() || current_user_can( 'edit_post', $post_id );
+	private static function actor( int $post_id ): int {
+		if ( is_user_logged_in() ) {
+			return get_current_user_id();
+		}
+		return doing_action( 'publish_future_post' ) ? (int) get_post( $post_id )->post_author : 0;
 	}
 
-	/** Whether the current save may make a kohde public again. */
-	private static function may_publish( int $post_id ): bool {
-		return ! is_user_logged_in() || current_user_can( 'publish_post', $post_id );
+	/** Whether a save acting for a user may write to a kohde. The site may. */
+	private static function may_edit( int $post_id, int $actor ): bool {
+		return ! $actor || user_can( $actor, 'edit_post', $post_id );
+	}
+
+	/** Whether a save acting for a user may make a kohde public again. */
+	private static function may_publish( int $post_id, int $actor ): bool {
+		return ! $actor || user_can( $actor, 'publish_post', $post_id );
 	}
 
 	/**
 	 * After an editor saved a version: share its paikalliset kentät with the
 	 * other versions and apply piilotus to all of them.
 	 */
-	public static function propagate_local( int $post_id ): void {
+	public static function propagate_local( int $post_id, ?int $actor = null ): void {
 		// The save reaches only the versions its user may edit; the saved one was checked by WordPress.
-		$versions      = array_filter( self::versions( $post_id ), static fn( $id ) => $id === $post_id || self::may_edit( $id ) );
+		$actor       ??= self::actor( $post_id );
+		$versions      = array_filter( self::versions( $post_id ), static fn( $id ) => $id === $post_id || self::may_edit( $id, $actor ) );
 		self::$writing = true;
 		try {
 			foreach ( $versions as $id ) {
@@ -553,14 +583,14 @@ final class Vfd_Store {
 					self::copy_local( $post_id, $id );
 				}
 			}
-			self::apply_hidden( $versions, self::is_hidden( $post_id ) );
+			self::apply_hidden( $versions, self::is_hidden( $post_id ), $actor );
 		} finally {
 			self::$writing = false;
 		}
 	}
 
 	/** Piilotus drafts every version; lifting it restores what piilotus changed. */
-	public static function apply_hidden( array $post_ids, bool $hidden ): void {
+	public static function apply_hidden( array $post_ids, bool $hidden, int $actor = 0 ): void {
 		foreach ( $post_ids as $id ) {
 			$status = (string) get_post_status( $id );
 			if ( $status === 'trash' ) {
@@ -579,7 +609,7 @@ final class Vfd_Store {
 				delete_post_meta( $id, self::META_HIDDEN_FROM );
 				if ( $status === 'draft' && ! self::is_departed( $id ) ) {
 					$restored = $from === 'future' ? 'publish' : $from;
-					if ( $restored !== 'pending' && ! self::may_publish( $id ) ) {
+					if ( $restored !== 'pending' && ! self::may_publish( $id, $actor ) ) {
 						$restored = 'pending'; // as WordPress does when a user without that right publishes
 					}
 					wp_update_post(

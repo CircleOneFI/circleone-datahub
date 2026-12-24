@@ -186,22 +186,39 @@ function travel_pages(): array {
 
 /** Log a user of a WordPress role in for the rest of the test. Returns the user id. */
 function log_in( string $role ): int {
-	static $next            = 100;
-	$caps                   = array(
+	static $next                      = 100;
+	$caps                             = array(
 		'contributor' => array( 'edit_posts' ),
 		'author'      => array( 'edit_posts', 'edit_published_posts', 'publish_posts' ),
 		'editor'      => array( 'edit_posts', 'edit_published_posts', 'publish_posts', 'edit_others_posts', 'edit_private_posts' ),
 	);
-	$GLOBALS['wpt']['user'] = array(
+	$GLOBALS['wpt']['user']           = array(
 		'id'   => ++$next,
 		'caps' => $caps[ $role ],
 	);
+	$GLOBALS['wpt']['users'][ $next ] = $caps[ $role ];
 	return $next;
 }
 
 /** No user from here on: cron, or WP-CLI without --user. */
 function log_out(): void {
 	$GLOBALS['wpt']['user'] = null;
+}
+
+/**
+ * Cron publishes a scheduled post, as wp_publish_post() does from the
+ * publish_future_post event: no user, then the save hooks.
+ */
+function cron_publishes( int $post_id ): void {
+	log_out();
+	$publish = static function ( int $id ): void {
+		$GLOBALS['wpt']['posts'][ $id ]->post_status = 'publish';
+		do_action( 'save_post_' . get_post_type( $id ), $id, get_post( $id ), true );
+		do_action( 'save_post', $id, get_post( $id ), true );
+	};
+	add_action( 'publish_future_post', $publish );
+	do_action( 'publish_future_post', $post_id );
+	remove_action( 'publish_future_post', $publish );
 }
 
 /** Make a user the author of a post, as when they wrote it. */

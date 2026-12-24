@@ -125,7 +125,7 @@ test(
 		assert_same( 'Sivu', get_post( $page )->post_title );
 		assert_same( '<p>Sivun teksti</p>', get_post( $page )->post_content );
 		assert_same( '', get_post_meta( $page, Vfd_Fields::SOURCE, true ) );
-		assert_same( 'manual', field( $own, Vfd_Fields::SOURCE ) );
+		assert_same( Vfd_Source::Manual, Vfd_Source::of_post( $own ) );
 		foreach ( array( 'en', 'uk' ) as $lang ) {
 			assert_same( 'publish', get_post( $group[ $lang ] )->post_status, $lang );
 			assert_same( false, Vfd_Store::is_departed( $group[ $lang ] ), $lang );
@@ -162,5 +162,103 @@ test(
 		foreach ( array( 'en', 'uk' ) as $lang ) {
 			assert_same( $extra[ $lang ], field( $group[ $lang ], Vfd_Fields::EXTRA_INFO ), $lang );
 		}
+	}
+);
+
+/* ---------------------------------------------------------------- scheduled versions */
+
+test(
+	'oikeudet: when cron publishes a scheduled version, the save reaches only the versions its author may edit',
+	function () {
+		sync_setup( array() );
+		[$fi, $en] = two_versions();
+		log_in( 'editor' );
+		editor_saves( $en, array( Vfd_Fields::HIDE => 1 ) ); // the toimittaja hides the kohde: both versions are drafts
+		$user = log_in( 'author' );
+		written_by( $fi, $user );
+		editor_saves(
+			$fi,
+			array(
+				Vfd_Fields::HIDE => 0,
+				'vfd_phone'      => '050 999 9999',
+			),
+			array( 'post_status' => 'future' )
+		);
+
+		cron_publishes( $fi );
+
+		assert_same( 'draft', get_post( $en )->post_status, 'the English version the author may not edit' );
+		assert_same( true, (bool) field( $en, Vfd_Fields::HIDE ) );
+		assert_same( '040 000 0001', field( $en, 'vfd_phone' ) );
+	}
+);
+
+test(
+	'oikeudet: when cron publishes a scheduled version, its DataHub-id does not reach the other versions',
+	function () {
+		sync_setup( sakyla_products() );
+		[$fi, $en] = two_versions();
+		$user      = log_in( 'author' );
+		written_by( $fi, $user, 'future' );
+		log_in( 'editor' );
+		update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), CHURCH, $fi ); // a toimittaja gave the author's version the id
+
+		cron_publishes( $fi );
+
+		assert_same( '', (string) field( $en, Vfd_Fields::DATAHUB_ID ) );
+	}
+);
+
+/* ---------------------------------------------------------------- DataHub-id and source */
+
+test(
+	'oikeudet: only a toimittaja gives a kohde its DataHub-id or changes its source',
+	function () {
+		sync_setup( sakyla_products() );
+		$user = log_in( 'author' );
+		$id   = manual_kohde( 'Kirkko' );
+		written_by( $id, $user );
+
+		editor_saves(
+			$id,
+			array(
+				Vfd_Fields::DATAHUB_ID => CHURCH,
+				Vfd_Fields::SOURCE     => 'datahub',
+			)
+		);
+		assert_same( '', (string) field( $id, Vfd_Fields::DATAHUB_ID ) );
+		assert_same( 'manual', field( $id, Vfd_Fields::SOURCE ) );
+
+		log_in( 'editor' );
+		editor_saves( $id, array( Vfd_Fields::DATAHUB_ID => CHURCH ) );
+		assert_same( CHURCH, field( $id, Vfd_Fields::DATAHUB_ID ) );
+	}
+);
+
+test(
+	'oikeudet: over REST only a toimittaja may change the DataHub-id, the source or the konekäännös flag',
+	function () {
+		sync_setup( array() );
+		Vfd_Store::register();
+		$author = log_in( 'author' );
+		$id     = manual_kohde( 'Kirkko' );
+		written_by( $id, $author );
+		$editor = log_in( 'editor' );
+		foreach ( array( Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID, Vfd_Store::META_MACHINE_TRANSLATED ) as $key ) {
+			assert_same( false, wpt_may_edit_post_meta( $author, $id, $key ), "author: $key" );
+			assert_same( true, wpt_may_edit_post_meta( $editor, $id, $key ), "editor: $key" );
+		}
+	}
+);
+
+test(
+	'oikeudet: Polylang copies the DataHub-id and the source to a new translation only for a toimittaja',
+	function () {
+		sync_setup( array() );
+		$keys = array( Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID, 'vfd_phone' );
+		log_in( 'contributor' );
+		assert_same( array( 'vfd_phone' ), apply_filters( 'pll_copy_post_metas', $keys, false, 1, 2, 'en' ) );
+		log_in( 'editor' );
+		assert_same( $keys, apply_filters( 'pll_copy_post_metas', $keys, false, 1, 2, 'en' ) );
 	}
 );

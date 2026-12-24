@@ -78,6 +78,11 @@ final class Vfd_Editor {
 			$field['value'] = Vfd_Source::of_post( $post_id )->value;
 			return $field;
 		}
+		if ( $name === Vfd_Fields::DATAHUB_ID && ! self::is_datahub( $post_id ) && ! Vfd_Store::may_set_identity( get_current_user_id() ) ) {
+			$field['readonly']     = 1; // guard_datahub_value() keeps the stored value
+			$field['instructions'] = __( 'Vain toimittaja voi liittää kohteeseen DataHub-id:n.', 'circleone-datahub' );
+			return $field;
+		}
 		if ( ! self::is_datahub( $post_id ) ) {
 			return $field;
 		}
@@ -96,12 +101,22 @@ final class Vfd_Editor {
 		return $field;
 	}
 
-	/** A form save never changes a DataHub-kenttä of a DataHub-kohde; the sync still can. */
+	/**
+	 * Only a toimittaja changes the DataHub-id or the source of a kohde,
+	 * through any ACF write. A form save never changes a DataHub-kenttä of a
+	 * DataHub-kohde. The sync still can.
+	 */
 	public static function guard_datahub_value( mixed $check, mixed $value, int|string $post_id, array $field ): mixed {
-		if ( Vfd_Store::$writing || ! doing_action( 'acf/save_post' ) || ! is_numeric( $post_id ) || ! self::is_datahub( (int) $post_id ) ) {
+		if ( Vfd_Store::$writing || ! is_numeric( $post_id ) ) {
 			return $check;
 		}
 		$name = (string) ( $field['name'] ?? '' );
+		if ( in_array( $name, array( Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID ), true ) && ! Vfd_Store::may_set_identity( get_current_user_id() ) ) {
+			return true; // short-circuit: keep the stored value
+		}
+		if ( ! doing_action( 'acf/save_post' ) || ! self::is_datahub( (int) $post_id ) ) {
+			return $check;
+		}
 		if ( in_array( $name, Vfd_Fields::DATAHUB_FIELDS, true ) || in_array( $name, array( Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID ), true ) ) {
 			return true; // short-circuit: keep the stored value
 		}
