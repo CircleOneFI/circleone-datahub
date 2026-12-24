@@ -408,6 +408,32 @@ test(
 	}
 );
 
+test(
+	'oikeudet: the Custom Fields box cannot write a field of a kohde through one of its revisions or autosaves',
+	function () {
+		sync_setup( array() );
+		Vfd_Store::register();
+		$author   = log_in( 'author' );
+		$id       = manual_kohde( 'Kirkko' );
+		$revision = wp_insert_post(
+			array(
+				'post_type'   => 'revision',
+				'post_status' => 'inherit',
+				'post_parent' => $id,
+				'post_author' => $author,
+			)
+		);
+		written_by( $id, $author );
+		$editor = log_in( 'editor' );
+		// add_post_meta() and update_post_meta() write a revision's meta to its post.
+		foreach ( array( 'vfd_website_url', Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID, Vfd_Store::META_MACHINE_TRANSLATED ) as $key ) {
+			assert_same( false, wpt_may_edit_post_meta( $author, $revision, $key ), "author: $key" );
+			assert_same( false, wpt_may_edit_post_meta( $editor, $revision, $key ), "editor: $key" );
+		}
+		assert_same( true, wpt_may_edit_post_meta( $author, $revision, 'oma_muistiinpano' ), 'another custom field' );
+	}
+);
+
 /** @return string What retranslate_notice() prints for the query string. */
 function retranslate_notice_for( string $status ): string {
 	$_GET['vfd_retranslated'] = $status;

@@ -180,6 +180,9 @@ function wpt_user_can( ?array $user, $capability, ...$args ) {
 	if ( $capability === 'publish_post' ) {
 		$needed = array( 'publish_posts' );
 	} elseif ( $capability === 'edit_post' ) {
+		if ( $post && $post->post_type === 'revision' ) {
+			$post = get_post( (int) $post->post_parent ); // like map_meta_cap(): a revision is edited as its post
+		}
 		if ( ! $post ) {
 			return false;
 		}
@@ -598,8 +601,10 @@ function wpt_may_edit_post_meta( int $user_id, int $post_id, string $meta_key ):
 function registered_meta_key_exists( $object_type, $meta_key, $object_subtype = '' ) {
 	return 'post' === $object_type && isset( $GLOBALS['wpt']['registered_meta'][ $object_subtype ][ $meta_key ] );
 }
+/** Like WordPress: the parent of a revision or autosave, otherwise false. */
 function wp_is_post_revision( $post ) {
-	return false;
+	$p = get_post( $post );
+	return $p && $p->post_type === 'revision' ? (int) $p->post_parent : false;
 }
 function get_post_type( $post = null ) {
 	$p = get_post( $post );

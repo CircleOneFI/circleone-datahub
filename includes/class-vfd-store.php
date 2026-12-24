@@ -125,14 +125,21 @@ final class Vfd_Store {
 	 * same for any ACF field; this does not depend on the ACF version. The
 	 * registered keys keep their own auth_callback.
 	 *
+	 * A revision or autosave of a kohde counts as the kohde, because
+	 * add_post_meta() and update_post_meta() write a revision's meta to its
+	 * post. WordPress checks the revision's own type, so there the registered
+	 * keys' auth_callback would not run: every vfd_ key is refused.
+	 *
 	 * @param string[] $caps
 	 * @return string[]
 	 */
 	public static function guard_custom_fields( mixed $caps, mixed $cap, mixed $user_id, mixed $args ): mixed {
-		if ( ! is_array( $caps ) || ! in_array( $cap, array( 'add_post_meta', 'edit_post_meta', 'delete_post_meta' ), true ) || ! is_array( $args ) || ! isset( $args[0], $args[1] ) || ! is_string( $args[1] ) ) {
+		if ( ! is_array( $caps ) || ! in_array( $cap, array( 'add_post_meta', 'edit_post_meta', 'delete_post_meta' ), true ) || ! is_array( $args ) || ! isset( $args[0], $args[1] ) || ! is_string( $args[1] ) || ! str_starts_with( $args[1], 'vfd_' ) ) {
 			return $caps;
 		}
-		if ( ! str_starts_with( $args[1], 'vfd_' ) || get_post_type( (int) $args[0] ) !== self::POST_TYPE || registered_meta_key_exists( 'post', $args[1], self::POST_TYPE ) ) {
+		$parent  = wp_is_post_revision( (int) $args[0] );
+		$post_id = $parent ? (int) $parent : (int) $args[0];
+		if ( get_post_type( $post_id ) !== self::POST_TYPE || ( ! $parent && registered_meta_key_exists( 'post', $args[1], self::POST_TYPE ) ) ) {
 			return $caps;
 		}
 		$caps[] = 'do_not_allow';
