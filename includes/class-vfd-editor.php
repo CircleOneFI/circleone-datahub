@@ -177,6 +177,9 @@ final class Vfd_Editor {
 		if ( Vfd_Translations::source_changed( $post->ID ) ) {
 			echo '<p><strong>' . esc_html__( 'Suomenkielinen versio on muuttunut käännöksen jälkeen.', 'circleone-datahub' ) . '</strong></p>';
 		}
+		if ( ! Vfd_Translations::user_may_translate() ) {
+			return;
+		}
 		$url = wp_nonce_url( admin_url( 'admin-post.php?action=' . self::RETRANSLATE_ACTION . '&post=' . $post->ID ), self::RETRANSLATE_ACTION . '_' . $post->ID );
 		echo '<p><a class="button" href="' . esc_url( $url ) . '" onclick="return confirm(' . esc_attr( wp_json_encode( __( 'Käännös korvaa tämän kieliversion nimen, kuvauksen, lisätietoa ja lisälinkkien otsikot. Jatketaanko?', 'circleone-datahub' ) ) ) . ')">' . esc_html__( 'Käännä uudelleen', 'circleone-datahub' ) . '</a></p>';
 	}

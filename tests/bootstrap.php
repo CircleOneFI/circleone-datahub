@@ -170,6 +170,11 @@ function wpt_user_can( ?array $user, $capability, ...$args ) {
 	if ( $user === null ) {
 		return false;
 	}
+	// Polylang Pro's machine translation mapper: everyone may, unless
+	// PLL_ENABLE_MACHINE_TRANSLATION_CAPABILITIES is set; administrators always may.
+	if ( $capability === 'machine_translate' && ( empty( $GLOBALS['wpt']['pll']['mt_capabilities'] ) || in_array( 'manage_options', (array) $user['caps'], true ) ) ) {
+		return true;
+	}
 	$needed = array( $capability );
 	$post   = isset( $args[0] ) ? get_post( (int) $args[0] ) : null;
 	if ( $capability === 'publish_post' ) {
@@ -218,6 +223,9 @@ function get_bloginfo( $show = '' ) {
 }
 function wp_specialchars_decode( $text, $quote = 0 ) {
 	return html_entity_decode( (string) $text, ENT_QUOTES );
+}
+function wp_nonce_url( $url, $action = -1 ) {
+	return $url . ( str_contains( (string) $url, '?' ) ? '&' : '?' ) . '_wpnonce=nonce';
 }
 function admin_url( $path = '' ) {
 	return 'http://example.test/wp-admin/' . $path;
@@ -1030,6 +1038,12 @@ function acf_add_local_field_group( $group ) {
 }
 
 /* ------------------------------------------------------------ Polylang */
+
+/** Polylang Pro 3.8+ has the machine_translate capability; wpt_user_can() maps it. */
+final class Wpt_Machine_Translation_Mapper {
+	public const CAPABILITY = 'machine_translate';
+}
+class_alias( 'Wpt_Machine_Translation_Mapper', 'WP_Syntex\\Polylang_Pro\\Modules\\Capabilities\\Mapper\\Machine_Translation' );
 
 function pll_languages_list( $args = array() ) {
 	return $GLOBALS['wpt']['pll']['active'] ? $GLOBALS['wpt']['pll']['languages'] : array();

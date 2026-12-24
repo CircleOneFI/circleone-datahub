@@ -478,6 +478,9 @@ final class Vfd_Translations {
 		if ( Vfd_Source::of_post( $post_id ) !== Vfd_Source::Manual ) {
 			return new WP_Error( 'vfd_mt_datahub', __( 'DataHub-kohteen käännös uusitaan automaattisesti synkronoinnissa.', 'circleone-datahub' ) );
 		}
+		if ( ! self::user_may_translate() ) {
+			return new WP_Error( 'vfd_mt_capability', __( 'Sinulla ei ole oikeutta käyttää konekäännöstä.', 'circleone-datahub' ) );
+		}
 		$mt     = get_post_meta( $post_id, Vfd_Store::META_MT, true );
 		$source = is_array( $mt ) && ! empty( $mt['source_id'] ) ? (int) $mt['source_id'] : Vfd_Store::primary( Vfd_Store::versions( $post_id ) );
 		if ( ! $source || $source === $post_id ) {
@@ -490,6 +493,21 @@ final class Vfd_Translations {
 		$translator ??= Vfd_Sync::make_translator( (int) Vfd_Settings::get( 'char_budget' ) );
 		$result       = self::translate_manual( $source, $translator, array( Vfd_Lang::of_post( $post_id ) ), true );
 		return is_wp_error( $result ) ? $result : true;
+	}
+
+	/**
+	 * The logged-in user may use machine translation. Polylang Pro 3.8 and
+	 * later restrict it by role when PLL_ENABLE_MACHINE_TRANSLATION_CAPABILITIES
+	 * is set: its map_meta_cap filter answers machine_translate, yes for
+	 * everyone without the constant and for administrators with it. An older
+	 * Polylang Pro has no such capability, and no user (cron, WP-CLI) is the
+	 * site itself, whose translations the settings allow.
+	 */
+	public static function user_may_translate(): bool {
+		if ( ! is_user_logged_in() || ! class_exists( 'WP_Syntex\\Polylang_Pro\\Modules\\Capabilities\\Mapper\\Machine_Translation' ) ) {
+			return true;
+		}
+		return current_user_can( 'machine_translate' );
 	}
 
 	/** @return int[] Published käsin lisätyt kohteet in the default language that lack a site language. */

@@ -342,6 +342,46 @@ test(
 	}
 );
 
+test(
+	'Käännä uudelleen: when Polylang restricts machine translation by role, only a user who may machine translate retranslates',
+	function () {
+		sync_setup( array() );
+		$fi = manual_kohde( 'Kesäkahvila' );
+		run_sync();
+		$en                                       = Vfd_Store::versions( $fi )['en'];
+		$GLOBALS['wpt']['pll']['mt_capabilities'] = true; // PLL_ENABLE_MACHINE_TRANSLATION_CAPABILITIES
+		log_in( 'editor' );
+		Fake_Translator::reset();
+
+		$result = Vfd_Translations::retranslate( $en, new Fake_Translator( 0 ) );
+		assert_true( is_wp_error( $result ) && $result->get_error_code() === 'vfd_mt_capability', 'refused' );
+		assert_same( array(), Fake_Translator::$sent, 'nothing sent to translation' );
+		ob_start();
+		Vfd_Editor::render_mt_box( get_post( $en ) );
+		assert_true( ! str_contains( (string) ob_get_clean(), 'Käännä uudelleen' ), 'no button' );
+
+		$GLOBALS['wpt']['user']['caps'][] = 'machine_translate';
+		assert_true( Vfd_Translations::retranslate( $en, new Fake_Translator( 0 ) ) );
+		ob_start();
+		Vfd_Editor::render_mt_box( get_post( $en ) );
+		assert_true( str_contains( (string) ob_get_clean(), 'Käännä uudelleen' ), 'the button' );
+
+		$GLOBALS['wpt']['user']['caps'] = array( 'manage_options' );
+		assert_true( Vfd_Translations::user_may_translate(), 'an administrator needs no capability, as in Polylang' );
+		log_out();
+		assert_true( Vfd_Translations::user_may_translate(), 'the site itself' );
+	}
+);
+
+test(
+	'Käännä uudelleen: without the role restriction every user who may edit the version retranslates',
+	function () {
+		sync_setup( array() );
+		log_in( 'author' );
+		assert_true( Vfd_Translations::user_may_translate() );
+	}
+);
+
 /** @return string What retranslate_notice() prints for the query string. */
 function retranslate_notice_for( string $status ): string {
 	$_GET['vfd_retranslated'] = $status;

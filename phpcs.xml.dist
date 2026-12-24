@@ -53,6 +53,14 @@
 		<exclude name="WordPress.PHP.YodaConditions"/>
 	</rule>
 
+	<!-- Polylang Pro's capability, mapped by its own map_meta_cap filter. -->
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="machine_translate"/>
+			</property>
+		</properties>
+	</rule>
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
