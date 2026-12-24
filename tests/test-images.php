@@ -285,7 +285,8 @@ test(
 				'post_title'  => 'ranta.jpg',
 			)
 		);
-		$id    = manual_kohde( 'Uimaranta', 'fi', array( Vfd_Fields::GALLERY => array( $image ) ) );
+		update_post_meta( $image, '_wp_attached_file', '2026/12/ranta.jpg' );
+		$id = manual_kohde( 'Uimaranta', 'fi', array( Vfd_Fields::GALLERY => array( $image ) ) );
 		set_post_thumbnail( $id, $image );
 		run_sync();
 		$versions = Vfd_Store::versions( $id );
@@ -512,5 +513,88 @@ test(
 
 		run_sync();
 		assert_same( '', alt_of( $empty ), 'the sync does not take the text for an alt text' );
+	}
+);
+
+/* ---------------------------------------------------------------- vieraat kuvat kuvan käännösryhmässä */
+
+/**
+ * Any user who may edit a post can relink a Polylang group: here an editor's
+ * image in uk takes the place of the uk version of the plugin's cover image,
+ * and Polylang lets go of the old uk row.
+ *
+ * @return array{cover: array<string, int>, foreign: int, page: int, client: Fake_Client}
+ */
+function foreign_image_in_cover_group(): array {
+	$client = sync_setup( array( fixture( SUP ) ) );
+	media_languages_on();
+	run_sync();
+	$cover   = image_versions( Vfd_Images::find( SUP_COVER ) );
+	$foreign = an_image( 'kunnantalo.jpg', 'uk' )['uk'];
+	wp_update_post(
+		array(
+			'ID'           => $foreign,
+			'post_excerpt' => '',
+		)
+	);
+	$page = wp_insert_post(
+		array(
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Kunnantalo',
+		)
+	);
+	set_post_thumbnail( $page, $foreign );
+	unset( $GLOBALS['wpt']['pll']['groups'][ $cover['uk'] ] );
+	pll_save_post_translations(
+		array(
+			'fi' => $cover['fi'],
+			'en' => $cover['en'],
+			'uk' => $foreign,
+		)
+	);
+	return array(
+		'cover'   => $cover,
+		'foreign' => $foreign,
+		'page'    => $page,
+		'client'  => $client,
+	);
+}
+
+test(
+	'kuvien kielet: an image linked into the group of a plugin image is not the plugin\'s',
+	function () {
+		['foreign' => $foreign, 'cover' => $cover] = foreign_image_in_cover_group();
+		assert_same( false, Vfd_Images::is_ours( $foreign ) );
+		assert_same( $foreign, Vfd_Images::original( $foreign ) );
+		assert_true( Vfd_Images::is_ours( $cover['en'] ), 'the real language versions still are' );
+	}
+);
+
+test(
+	'kuvien kielet: the sync neither shows nor writes an image linked into the group of a plugin image',
+	function () {
+		['foreign' => $foreign, 'cover' => $cover] = foreign_image_in_cover_group();
+		run_sync( Vfd_Sync_Mode::Full );
+		assert_true( get_post_thumbnail_id( kohde( SUP, 'uk' )->ID ) !== $foreign, 'the uk version does not show it' );
+		assert_same( $cover['en'], get_post_thumbnail_id( kohde( SUP, 'en' )->ID ) );
+		assert_same( 0, (int) get_post( $foreign )->post_parent );
+		assert_same( '', (string) get_post( $foreign )->post_excerpt );
+		assert_same( false, metadata_exists( 'post', $foreign, Vfd_Images::META_COPYRIGHT ) );
+	}
+);
+
+test(
+	'kuvien kielet: an image linked into the group of a plugin image stays when DataHub drops the image',
+	function () {
+		['foreign' => $foreign, 'page' => $page, 'client' => $client, 'cover' => $cover] = foreign_image_in_cover_group();
+		$sup                  = fixture( SUP );
+		$sup['productImages'] = array();
+		$client->products     = array( $sup );
+		run_sync();
+		assert_true( get_post( $foreign ) !== null, 'the editor\'s image is not deleted' );
+		assert_same( $foreign, get_post_thumbnail_id( $page ) );
+		assert_same( null, get_post( $cover['fi'] ), 'the plugin\'s own rows are gone' );
+		assert_same( null, get_post( $cover['en'] ) );
 	}
 );

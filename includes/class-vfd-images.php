@@ -131,7 +131,7 @@ final class Vfd_Images {
 	 */
 	public static function in_language( int $attachment_id, string $lang, int $kohde = 0 ): int {
 		$ours    = self::is_ours( $attachment_id );
-		$version = Vfd_Lang::media_in( $attachment_id, $lang, $ours );
+		$version = self::row_in( $attachment_id, $lang, $ours );
 		if ( ! $ours || $version === $attachment_id ) {
 			return $version;
 		}
@@ -180,7 +180,7 @@ final class Vfd_Images {
 			$thumb   = (int) get_post_thumbnail_id( $post_id );
 			$gallery = array_values( array_filter( array_map( 'intval', (array) ( Vfd_Fields::get( $post_id, Vfd_Fields::GALLERY ) ?: array() ) ) ) );
 			// A dry run asks only for the rows that exist; the real run makes the missing rows of the plugin's images.
-			$row         = static fn( int $id ) => $dry_run ? Vfd_Lang::media_in( $id, $lang ) : self::in_language( $id, $lang, $post_id );
+			$row         = static fn( int $id ) => $dry_run ? self::row_in( $id, $lang ) : self::in_language( $id, $lang, $post_id );
 			$new_thumb   = $thumb ? $row( $thumb ) : 0;
 			$new_gallery = array_map( $row, $gallery );
 			$changed     = (int) ( $new_thumb !== $thumb ) + count( array_diff_assoc( $new_gallery, $gallery ) );
@@ -211,25 +211,42 @@ final class Vfd_Images {
 		return $rows;
 	}
 
+	/**
+	 * The row of an image in a language, from its Polylang group: only a row
+	 * of the same file is a language version of it, because any user who may
+	 * edit a post can link another image into the group. Otherwise the image
+	 * itself.
+	 */
+	private static function row_in( int $attachment_id, string $lang, bool $create = false ): int {
+		$version = Vfd_Lang::media_in( $attachment_id, $lang, $create );
+		return $version === $attachment_id || self::same_file( $version, $attachment_id ) ? $version : $attachment_id;
+	}
+
+	/** Polylang's language versions of an image share its file (`_wp_attached_file`); an image linked into the group has a file of its own. */
+	private static function same_file( int $a, int $b ): bool {
+		$file = (string) get_post_meta( $a, '_wp_attached_file', true );
+		return $file !== '' && $file === (string) get_post_meta( $b, '_wp_attached_file', true );
+	}
+
 	/** The downloaded row of an image of the plugin, given any of its language versions. Other images are their own original. */
 	public static function original( int $attachment_id ): int {
 		if ( ! $attachment_id || self::has_source( $attachment_id ) || ! Vfd_Lang::translates_media() ) {
 			return $attachment_id;
 		}
 		foreach ( Vfd_Lang::translations( $attachment_id ) as $id ) {
-			if ( self::has_source( $id ) ) {
+			if ( self::has_source( $id ) && self::same_file( $id, $attachment_id ) ) {
 				return $id;
 			}
 		}
 		return $attachment_id;
 	}
 
-	/** @return int[] The other language versions of an image. */
+	/** @return int[] The other language versions of an image: the rows of its Polylang group with the same file. */
 	private static function versions( int $attachment_id ): array {
 		if ( ! Vfd_Lang::translates_media() ) {
 			return array();
 		}
-		return array_values( array_filter( Vfd_Lang::translations( $attachment_id ), static fn( $id ) => $id !== $attachment_id ) );
+		return array_values( array_filter( Vfd_Lang::translations( $attachment_id ), static fn( $id ) => $id !== $attachment_id && self::same_file( $id, $attachment_id ) ) );
 	}
 
 	/** Delete an image of the plugin in every language. The file goes with the last row. */
