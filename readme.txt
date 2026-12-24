@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.1
+Stable tag: 0.7.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,12 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.2 =
+* Product pages are fetched by the last id of the previous page, not by an offset, so a product that leaves or arrives during a run no longer pushes another product past a page and makes it poistunut.
+* A full run that would make at least 10 and over half of the DataHub-kohteet poistunut at once holds its cleanup; the next full run marks them if DataHub still lacks them.
+* A worker refreshes the run lock and stores its progress, characters sent included, after each step. It stops without saving when it lost the lock or when an admin started a new run during its tick.
+* The log and the short log of a run contain no control characters, so `wp vfd log` and `wp vfd status` print DataHub values as text.
 
 = 0.7.1 =
 * The Markdown of a kohde gets its fields only when the kohde is published, has no password and is not hidden, whatever the Markdown plugin decides to serve.
