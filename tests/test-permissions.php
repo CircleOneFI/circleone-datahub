@@ -316,6 +316,116 @@ test(
 	}
 );
 
+/** A Contributor's pending Finnish kohde, linked with Polylang to the given posts. */
+function contributors_linked_kohde( array $links, array $fields = array() ): int {
+	$contributor = log_in( 'contributor' );
+	$x           = wp_insert_post(
+		array(
+			'post_type'    => Vfd_Store::POST_TYPE,
+			'post_status'  => 'pending',
+			'post_title'   => 'Oma kohde',
+			'post_content' => '',
+		)
+	);
+	written_by( $x, $contributor );
+	pll_set_post_language( $x, 'fi' );
+	editor_saves( $x, $fields );
+	pll_save_post_translations( array( 'fi' => $x ) + $links ); // Polylang checks edit_post on the saved post only
+	return $x;
+}
+
+test(
+	'oikeudet: an editor publishing a Contributor\'s kohde does not write into a DataHub-kohde the Contributor linked with Polylang',
+	function () {
+		sync_setup( sakyla_products() );
+		run_sync();
+		$en    = kohde( SUP, 'en' )->ID;
+		$phone = field( $en, 'vfd_phone' );
+		$terms = wp_get_object_terms( $en, Vfd_Store::TAXONOMY, array( 'fields' => 'ids' ) );
+		$x     = contributors_linked_kohde(
+			array( 'en' => $en ),
+			array(
+				'vfd_phone' => '0700 666 666',
+				'vfd_email' => 'hyokkaaja@example.invalid',
+			)
+		);
+
+		log_in( 'editor' );
+		editor_saves( $x, array(), array( 'post_status' => 'publish' ) );
+
+		assert_same( $phone, field( $en, 'vfd_phone' ), 'DataHub-kentät' );
+		assert_same( $terms, wp_get_object_terms( $en, Vfd_Store::TAXONOMY, array( 'fields' => 'ids' ) ), 'kategoriat' );
+		assert_same( 'publish', get_post_status( $en ) );
+	}
+);
+
+test(
+	'oikeudet: an editor publishing a Contributor\'s kohde does not lift the piilotus of a DataHub-kohde the Contributor linked',
+	function () {
+		sync_setup( sakyla_products() );
+		run_sync();
+		$fi = kohde( SUP, 'fi' )->ID;
+		$en = kohde( SUP, 'en' )->ID;
+		log_in( 'editor' );
+		editor_saves( $fi, array( Vfd_Fields::HIDE => true ) );
+		assert_same( 'draft', get_post_status( $en ) );
+		$x = contributors_linked_kohde( array( 'en' => $en ) );
+
+		log_in( 'editor' );
+		editor_saves( $x, array(), array( 'post_status' => 'publish' ) );
+
+		assert_same( 'draft', get_post_status( $en ), 'still hidden' );
+		assert_true( Vfd_Store::is_hidden( $en ) );
+	}
+);
+
+test(
+	'oikeudet: a DataHub-id an editor gives a Contributor\'s kohde does not reach another user\'s kohde the Contributor linked',
+	function () {
+		sync_setup( sakyla_products() );
+		$author = log_in( 'author' );
+		$other  = manual_kohde( 'Someone else\'s board rental', 'en' );
+		written_by( $other, $author );
+		$x = contributors_linked_kohde( array( 'en' => $other ) );
+
+		log_in( 'editor' );
+		editor_saves( $x, array( Vfd_Fields::DATAHUB_ID => SUP ), array( 'post_status' => 'publish' ) );
+		log_out();
+		run_sync();
+
+		assert_same( '', (string) get_post_meta( $other, Vfd_Fields::DATAHUB_ID, true ) );
+		assert_same( Vfd_Source::Manual, Vfd_Source::of_post( $other ) );
+		assert_same( 'Someone else\'s board rental', get_post( $other )->post_title );
+		Vfd_Uninstaller::run();
+		assert_true( get_post( $other ) !== null, 'kept on uninstall' );
+	}
+);
+
+test(
+	'kieliversiot: an editor\'s save still reaches the machine translated versions of a käsin lisätty kohde, also those made before 0.7.5',
+	function () {
+		sync_setup( array() );
+		$fi = manual_kohde( 'Kesäkahvila' );
+		written_by( $fi, log_in( 'author' ) );
+		log_out();
+		run_sync();
+		$versions = Vfd_Store::versions( $fi );
+		written_by( $versions['uk'], 0 ); // a version cron made before versions got the source's author
+		log_in( 'editor' );
+		editor_saves(
+			$fi,
+			array(
+				'vfd_phone'      => '040 123 4567',
+				Vfd_Fields::HIDE => true,
+			)
+		);
+		foreach ( array( 'en', 'uk' ) as $lang ) {
+			assert_same( '040 123 4567', field( $versions[ $lang ], 'vfd_phone' ), "shared: $lang" );
+			assert_same( 'draft', get_post_status( $versions[ $lang ] ), "hidden: $lang" );
+		}
+	}
+);
+
 /* ---------------------------------------------------------------- Käännä uudelleen */
 
 test(

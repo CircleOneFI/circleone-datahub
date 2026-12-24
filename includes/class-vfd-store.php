@@ -245,6 +245,37 @@ final class Vfd_Store {
 		return array_filter( Vfd_Lang::translations( $post_id ), static fn( $id ) => get_post_type( $id ) === self::POST_TYPE );
 	}
 
+	/**
+	 * The language versions an editor's save of a kohde may write to. Any
+	 * user who may edit the saved post can put another user's post in its
+	 * Polylang group, and the save runs with the saving user's rights, so the
+	 * group alone is not enough. A DataHub-kohde's versions are its group().
+	 * A käsin lisätty kohde's versions are käsin lisätyt kohteet of the same
+	 * author, its source and the versions translated from that source. A
+	 * version another user added by hand is left alone.
+	 *
+	 * @return array<string, int> lang => post id
+	 */
+	public static function own_versions( int $post_id ): array {
+		$versions = self::versions( $post_id );
+		if ( Vfd_Source::of_post( $post_id ) === Vfd_Source::Datahub ) {
+			$group = self::group( (string) get_post_meta( $post_id, Vfd_Fields::DATAHUB_ID, true ) );
+			return in_array( $post_id, $group, true ) ? $group : array( Vfd_Lang::of_post( $post_id ) => $post_id );
+		}
+		$author = (int) get_post( $post_id )->post_author;
+		$source = self::mt_source( $post_id ) ?: $post_id;
+		return array_filter(
+			$versions,
+			static fn( $id ) => $id === $post_id || ( Vfd_Source::of_post( $id ) === Vfd_Source::Manual && ( $id === $source || self::mt_source( $id ) === $source || (int) get_post( $id )->post_author === $author ) )
+		);
+	}
+
+	/** The käsin lisätty kohde a version was machine translated from, 0 when none. */
+	private static function mt_source( int $post_id ): int {
+		$mt = get_post_meta( $post_id, self::META_MT, true );
+		return is_array( $mt ) ? (int) ( $mt['source_id'] ?? 0 ) : 0;
+	}
+
 	/** The version the others copy shared fields from: default language first. */
 	public static function primary( array $group ): int {
 		$alive   = array_filter( $group, static fn( $id ) => get_post_status( $id ) !== 'trash' );
@@ -555,7 +586,7 @@ final class Vfd_Store {
 			}
 			if ( $datahub_id !== '' && Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual && self::may_set_identity( $actor ) ) {
 				// group() takes only kohteet that carry the id, so a käsin lisätty kohde brings the versions its toimittaja may edit.
-				foreach ( self::versions( $post_id ) as $id ) {
+				foreach ( self::own_versions( $post_id ) as $id ) {
 					if ( $id !== $post_id && self::may_edit( $id, $actor ) && get_post_status( $id ) !== 'trash' && Vfd_Source::of_post( $id ) === Vfd_Source::Manual ) {
 						update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), $datahub_id, $id );
 					}
@@ -571,7 +602,7 @@ final class Vfd_Store {
 				);
 			}
 			if ( Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual && Vfd_Lang::of_post( $post_id ) === Vfd_Lang::default_language() ) {
-				foreach ( self::versions( $post_id ) as $id ) {
+				foreach ( self::own_versions( $post_id ) as $id ) {
 					if ( $id !== $post_id && self::may_edit( $id, $actor ) ) {
 						self::copy_shared( $post_id, $id );
 					}
@@ -612,7 +643,7 @@ final class Vfd_Store {
 	public static function propagate_local( int $post_id, ?int $actor = null ): void {
 		// The save reaches only the versions its user may edit; the saved one was checked by WordPress.
 		$actor       ??= self::actor( $post_id );
-		$versions      = array_filter( self::versions( $post_id ), static fn( $id ) => $id === $post_id || self::may_edit( $id, $actor ) );
+		$versions      = array_filter( self::own_versions( $post_id ), static fn( $id ) => $id === $post_id || self::may_edit( $id, $actor ) );
 		self::$writing = true;
 		try {
 			foreach ( $versions as $id ) {
