@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.3
+Stable tag: 0.7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.4 =
+* The Custom Fields box cannot write a field of a kohde through one of its revisions or autosaves either. WordPress writes a revision's custom fields to its post but checked the revision, so a user who may edit a kohde could set its DataHub-id or source that way.
+* The README has a section on permissions: who may do what, and why the plugin does not trust Polylang links.
 
 = 0.7.3 =
 * "Käännä uudelleen" respects Polylang Pro's machine translation capability: on a site that restricts machine translation by role (`PLL_ENABLE_MACHINE_TRANSLATION_CAPABILITIES`), a user without `machine_translate` sees no button and is refused.
