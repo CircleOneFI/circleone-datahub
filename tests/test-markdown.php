@@ -359,3 +359,57 @@ test(
 		assert_same( "# Otsikko\n\nKuvaus\n", markdown_of( $page ) );
 	}
 );
+
+test(
+	'markdown: a kohde that is not public gets no fields: a draft, a password protected or a hidden one',
+	function () {
+		sync_setup( array(), array(), false );
+		$base   = "# Otsikko\n\nKuvaus\n";
+		$public = manual_kohde( 'Kahvila', 'fi', array( 'vfd_phone' => '040 1' ) );
+		assert_true( markdown_of( $public ) !== $base, 'a published kohde gets its fields' );
+
+		$draft = manual_kohde( 'Luonnos', 'fi', array( 'vfd_phone' => '040 2' ) );
+		wp_update_post(
+			array(
+				'ID'          => $draft,
+				'post_status' => 'draft',
+			)
+		);
+		$locked = manual_kohde( 'Salattu', 'fi', array( 'vfd_phone' => '040 3' ) );
+		wp_update_post(
+			array(
+				'ID'            => $locked,
+				'post_password' => 'salasana',
+			)
+		);
+		$hidden = manual_kohde(
+			'Piilotettu',
+			'fi',
+			array(
+				'vfd_phone'      => '040 4',
+				Vfd_Fields::HIDE => true,
+			)
+		);
+		foreach ( array( $draft, $locked, $hidden ) as $id ) {
+			assert_same( $base, markdown_of( $id ), get_post( $id )->post_title );
+		}
+	}
+);
+
+test(
+	'markdown: underscores, tildes and markers at the start of a line stay text',
+	function () {
+		sync_setup( array(), array(), false );
+		$id       = manual_kohde(
+			'Kahvila',
+			'fi',
+			array(
+				'vfd_company_name'     => '- _Kahvila_ ~~Ranta~~',
+				Vfd_Fields::EXTRA_INFO => '<p>1. kerros<br>2) kerros<br>- ei lista<br>+ plus<br>===<br>---<br>_alleviivaus_ ~~poisto~~</p><ul><li>Oikea lista</li></ul>',
+			)
+		);
+		$markdown = markdown_of( $id );
+		assert_contains( "## Lisätietoa\n\n1\\. kerros\n2\\) kerros\n\\- ei lista\n\\+ plus\n\\===\n\\---\n\\_alleviivaus\\_ \\~\\~poisto\\~\\~\n\n- Oikea lista\n", $markdown );
+		assert_same( array( 'Yritys: - \\_Kahvila\\_ \\~\\~Ranta\\~\\~' ), markdown_section( $markdown, 'Yhteystiedot' ) );
+	}
+);

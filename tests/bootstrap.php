@@ -111,6 +111,9 @@ function wp_kses_post( $data ) {
 	$data = preg_replace( '#\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $data );
 	return preg_replace( '#\b(href|src)\s*=\s*(["\']?)\s*javascript:[^"\'\s>]*\2#i', '$1=""', $data );
 }
+function sanitize_key( $key ) {
+	return (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+}
 function sanitize_text_field( $str ) {
 	return _sanitize_text_fields( $str, false );
 }
@@ -527,16 +530,17 @@ function is_wp_error( $thing ) {
 #[AllowDynamicProperties]
 final class WP_Post {
 
-	public int $ID              = 0;
-	public string $post_type    = 'post';
-	public string $post_status  = 'publish';
-	public string $post_title   = '';
-	public string $post_content = '';
-	public string $post_excerpt = '';
-	public string $post_name    = '';
-	public int $post_parent     = 0;
-	public int $menu_order      = 0;
-	public int $post_author     = 0;
+	public int $ID               = 0;
+	public string $post_type     = 'post';
+	public string $post_status   = 'publish';
+	public string $post_title    = '';
+	public string $post_content  = '';
+	public string $post_excerpt  = '';
+	public string $post_name     = '';
+	public string $post_password = '';
+	public int $post_parent      = 0;
+	public int $menu_order       = 0;
+	public int $post_author      = 0;
 
 	public function __construct( array $fields = array() ) {
 		foreach ( $fields as $k => $v ) {
@@ -627,16 +631,17 @@ function wp_insert_post( $args, $wp_error = false ) {
 	$name                           = sanitize_title( $args['post_name'] ?? '' ?: $args['post_title'] );
 	$post                           = new WP_Post(
 		array(
-			'ID'           => $id,
-			'post_type'    => (string) $args['post_type'],
-			'post_status'  => (string) $args['post_status'],
-			'post_title'   => (string) $args['post_title'],
-			'post_content' => (string) $args['post_content'],
-			'post_excerpt' => (string) $args['post_excerpt'],
-			'post_parent'  => (int) $args['post_parent'],
-			'menu_order'   => (int) $args['menu_order'],
-			'post_author'  => (int) $args['post_author'],
-			'post_name'    => $name === '' ? '' : wp_unique_post_slug_test( $name, $id, (string) $args['post_type'] ),
+			'ID'            => $id,
+			'post_type'     => (string) $args['post_type'],
+			'post_status'   => (string) $args['post_status'],
+			'post_title'    => (string) $args['post_title'],
+			'post_content'  => (string) $args['post_content'],
+			'post_excerpt'  => (string) $args['post_excerpt'],
+			'post_password' => (string) ( $args['post_password'] ?? '' ),
+			'post_parent'   => (int) $args['post_parent'],
+			'menu_order'    => (int) $args['menu_order'],
+			'post_author'   => (int) $args['post_author'],
+			'post_name'     => $name === '' ? '' : wp_unique_post_slug_test( $name, $id, (string) $args['post_type'] ),
 		)
 	);
 	$GLOBALS['wpt']['posts'][ $id ] = $post;
@@ -651,7 +656,7 @@ function wp_update_post( $args, $wp_error = false ) {
 	if ( ! $post ) {
 		return 0;
 	}
-	foreach ( array( 'post_title', 'post_content', 'post_excerpt', 'post_status', 'post_name' ) as $k ) {
+	foreach ( array( 'post_title', 'post_content', 'post_excerpt', 'post_status', 'post_name', 'post_password' ) as $k ) {
 		if ( array_key_exists( $k, $args ) ) {
 			$post->$k = (string) $args[ $k ];
 		}

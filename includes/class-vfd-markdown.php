@@ -168,7 +168,7 @@ final class Vfd_Markdown {
 	);
 
 	/** Characters that start Markdown or HTML inside a line of text. */
-	private const SPECIAL = '\\`*[]<>';
+	private const SPECIAL = '\\`*_~[]<>';
 
 	public static function register(): void {
 		add_filter( 'accept_markdown/output', array( self::class, 'append_fields' ), 10, 2 );
@@ -177,6 +177,10 @@ final class Vfd_Markdown {
 	/** Filter callback: the Markdown of a kohde followed by its fields. Other posts pass through. */
 	public static function append_fields( mixed $markdown, mixed $post = null ): mixed {
 		if ( ! is_string( $markdown ) || ! $post instanceof WP_Post || $post->post_type !== Vfd_Store::POST_TYPE ) {
+			return $markdown;
+		}
+		// Only a public kohde shows its fields, whatever the Markdown plugin decides to serve.
+		if ( $post->post_status !== 'publish' || (string) $post->post_password !== '' || Vfd_Store::is_hidden( $post->ID ) ) {
 			return $markdown;
 		}
 		$l = self::labels( Vfd_Lang::of_post( $post->ID ) );
@@ -458,6 +462,12 @@ final class Vfd_Markdown {
 		return addcslashes( trim( (string) preg_replace( '/\s+/u', ' ', $value ) ), self::SPECIAL );
 	}
 
+	/** Escape what would start a list, a heading or a heading underline at the start of a line of prose. A text() value never starts a line: it follows a label or sits in a link. */
+	private static function line_starts( string $text ): string {
+		$text = (string) preg_replace( '/^([-+=#])/m', '\\\\$1', $text );
+		return (string) preg_replace( '/^(\d{1,9})([.)])/m', '$1\\\\$2', $text );
+	}
+
 	/** "[label](address)" for an http or https address, '' for anything else. Without a label the host is the label. */
 	private static function link( string $label, string $url ): string {
 		$url = esc_url_raw( $url, array( 'http', 'https' ) );
@@ -487,7 +497,7 @@ final class Vfd_Markdown {
 			return '';
 		}
 		$links = array();
-		$html  = str_replace( array( "\x02", "\x03", "\r" ), '', $html );
+		$html  = str_replace( array( "\x02", "\x03", "\x04", "\r" ), '', $html );
 		$html  = (string) preg_replace_callback(
 			'#<a\b[^>]*\bhref\s*=\s*(["\'])(.*?)\1[^>]*>(.*?)</a>#is',
 			static function ( array $m ) use ( &$links ): string {
@@ -498,12 +508,12 @@ final class Vfd_Markdown {
 			$html
 		);
 		$html  = (string) preg_replace( '#<br\s*/?>#i', "\n", $html );
-		$html  = (string) preg_replace( '#<li\b[^>]*>#i', '- ', $html );
+		$html  = (string) preg_replace( '#<li\b[^>]*>#i', "\x04", $html );
 		$html  = (string) preg_replace( '#</li>#i', "\n", $html );
 		$html  = (string) preg_replace( '#</?(p|div|h[1-6]|ul|ol|blockquote)\b[^>]*>#i', "\n\n", $html );
 		$text  = addcslashes( self::plain( $html ), self::SPECIAL );
 		$text  = implode( "\n", array_map( 'trim', explode( "\n", $text ) ) );
-		$text  = (string) preg_replace( '/^#/m', '\\#', $text );
+		$text  = str_replace( "\x04", '- ', self::line_starts( $text ) );
 		$text  = (string) preg_replace_callback( '/\x02(\d+)\x03/', static fn( array $m ) => $links[ (int) $m[1] ] ?? '', $text );
 		return trim( (string) preg_replace( '/\n{3,}/', "\n\n", $text ) );
 	}
