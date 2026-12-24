@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.4
+Stable tag: 0.7.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.5 =
+* A language version machine translated for a käsin lisätty kohde belongs to the author of its source version, who may then correct and hide it. Before, versions created by cron had no author, so only a toimittaja could change them. Versions of DataHub-kohteet still belong to no user.
 
 = 0.7.4 =
 * The Custom Fields box cannot write a field of a kohde through one of its revisions or autosaves either. WordPress writes a revision's custom fields to its post but checked the revision, so a user who may edit a kohde could set its DataHub-id or source that way.
