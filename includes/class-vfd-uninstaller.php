@@ -23,6 +23,7 @@ final class Vfd_Uninstaller {
 		Vfd_Sync::LOCK_OPTION,
 		Vfd_Travel_Page::PATHS_OPTION,
 		Vfd_Travel_Page::FLUSH_OPTION,
+		Vfd_Travel_Page::VERSIONS_OPTION,
 		Vfd_Categories::OPTION,
 		'vfd_configured_at',
 	);

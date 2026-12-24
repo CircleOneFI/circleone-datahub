@@ -102,6 +102,9 @@ final class Vfd_Admin {
 		$email                          = sanitize_email( (string) ( $input['notify_email'] ?? '' ) );
 		$current['notify_email']        = is_email( $email ) ? $email : '';
 
+		// Every save of the form takes the language versions of the matkailusivu again from Polylang.
+		Vfd_Travel_Page::repin();
+
 		if ( ! get_option( 'vfd_configured_at' ) && ( Vfd_Settings::api_key_from_constant() || $current['api_key'] !== '' ) && ( $current['city_code'] !== '' || $current['always_ids'] ) ) {
 			update_option( 'vfd_configured_at', time(), false );
 		}
@@ -245,7 +248,7 @@ final class Vfd_Admin {
 							);
 							wp_dropdown_pages( $dropdown ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_dropdown_pages() escapes the name, id and titles itself
 							?>
-							<p class="description"><?php esc_html_e( 'Kohteet näkyvät tämän sivun alasivuina URL:ssa, osionavigaatiossa ja murupolussa. Valitse oletuskielen sivu; muilla kielillä käytetään sen Polylang-käännöstä.', 'circleone-datahub' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Kohteet näkyvät tämän sivun alasivuina URL:ssa, osionavigaatiossa ja murupolussa. Valitse oletuskielen sivu; muilla kielillä käytetään sen Polylang-käännöstä. Käännös otetaan käyttöön, kun se löytyy ensimmäisen kerran. Jos vaihdat käännökseksi toisen sivun, tallenna asetukset.', 'circleone-datahub' ); ?></p>
 							<?php foreach ( Vfd_Travel_Page::paths() as $lang => $entry ) : ?>
 								<p><code><?php echo esc_html( strtoupper( $lang ) ); ?></code> <a href="<?php echo esc_url( $entry['url'] ); ?>"><?php echo esc_html( $entry['url'] ); ?></a></p>
 							<?php endforeach; ?>

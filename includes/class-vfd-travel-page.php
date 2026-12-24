@@ -4,7 +4,10 @@
  * Matkailusivu and the URLs of kohteet under it (ADR-0003).
  *
  * The settings name the matkailusivu in the default language; with Polylang
- * each language uses that page's translation. A kohde's post_parent is the
+ * each language uses that page's translation, pinned in VERSIONS_OPTION when
+ * it is first found and taken again only when an administrator saves the
+ * settings. Any user who may edit a post can relink a Polylang group, so the
+ * group alone never moves the kohteet of a language. A kohde's post_parent is the
  * matkailusivu of its language, so its ancestors are the matkailusivu and
  * the pages above it, and its URL is the matkailusivu URL plus its slug.
  *
@@ -26,6 +29,9 @@ final class Vfd_Travel_Page {
 
 	/** Set when the paths changed: the next request flushes after registering only the new rules. */
 	public const FLUSH_OPTION = 'vfd_flush_rewrite';
+
+	/** ['page' => default language matkailusivu, 'langs' => lang => its pinned language version] */
+	public const VERSIONS_OPTION = 'vfd_travel_versions';
 
 	public static function register(): void {
 		foreach ( self::paths() as $lang => $entry ) {
@@ -50,13 +56,58 @@ final class Vfd_Travel_Page {
 		add_action( 'add_option_' . Vfd_Settings::OPTION, array( self::class, 'on_settings_added' ), 10, 2 );
 	}
 
-	/** Matkailusivu of a language, 0 when none is set or it has no translation. */
+	/**
+	 * Matkailusivu of a language, 0 when none is set or it has no translation.
+	 * A language version is pinned the first time it is found, and stays the
+	 * matkailusivu while it is a page in that language and not in the trash,
+	 * whatever its Polylang group says later. repin() takes them again.
+	 */
 	public static function page_id( string $lang ): int {
 		$page = (int) Vfd_Settings::get( 'travel_page' );
 		if ( ! $page ) {
 			return 0;
 		}
-		return Vfd_Lang::post_in( $page, $lang );
+		if ( ! Vfd_Lang::is_multilingual() || Vfd_Lang::of_post( $page ) === $lang ) {
+			return $page;
+		}
+		$pinned = get_option( self::VERSIONS_OPTION );
+		$langs  = is_array( $pinned ) && (int) ( $pinned['page'] ?? 0 ) === $page ? (array) ( $pinned['langs'] ?? array() ) : array();
+		if ( ! isset( $langs[ $lang ] ) ) {
+			$found = Vfd_Lang::post_in( $page, $lang );
+			if ( ! self::is_page_in( $found, $lang ) ) {
+				return 0;
+			}
+			$langs[ $lang ] = $found;
+			update_option(
+				self::VERSIONS_OPTION,
+				array(
+					'page'  => $page,
+					'langs' => $langs,
+				),
+				false
+			);
+		}
+		$id = (int) $langs[ $lang ];
+		return self::is_page_in( $id, $lang ) ? $id : 0;
+	}
+
+	private static function is_page_in( int $post_id, string $lang ): bool {
+		$post = $post_id ? get_post( $post_id ) : null;
+		return $post && $post->post_type === 'page' && $post->post_status !== 'trash' && Vfd_Lang::of_post( $post_id ) === $lang;
+	}
+
+	/**
+	 * Take the language versions of the matkailusivu again from Polylang. The
+	 * settings form calls this on every save, also when nothing in the
+	 * settings changed, so an administrator can confirm a relinked version.
+	 */
+	public static function repin(): void {
+		$before = self::page_ids();
+		delete_option( self::VERSIONS_OPTION );
+		if ( self::page_ids() !== $before ) {
+			self::refresh_paths();
+			self::update_parents();
+		}
 	}
 
 	/** @return int[] Matkailusivu of every site language. */

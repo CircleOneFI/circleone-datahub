@@ -348,3 +348,131 @@ test(
 		assert_same( 5, count( vfd_get_travel_products( 'uk' ) ) );
 	}
 );
+
+/* ---------------------------------------------------------------- the matkailusivu of other languages is pinned */
+
+/** Any user who may edit a post can relink a Polylang group: here an unrelated published en page takes the place of the en matkailusivu. */
+function relink_en_travel( array $pages, int $other ): void {
+	pll_save_post_translations(
+		array(
+			'fi' => $pages['fi']['travel'],
+			'en' => $other,
+			'uk' => $pages['uk']['travel'],
+		)
+	);
+}
+
+/** An administrator saves the settings form without changing anything: the form leaves the API key empty. */
+function admin_saves_settings(): void {
+	update_option( Vfd_Settings::OPTION, Vfd_Admin::sanitize( array( 'api_key' => '' ) + Vfd_Settings::all() ), false );
+}
+
+function en_page( string $title, string $type = 'page' ): int {
+	$id = wp_insert_post(
+		array(
+			'post_type'   => $type,
+			'post_status' => 'publish',
+			'post_title'  => $title,
+		)
+	);
+	pll_set_post_language( $id, 'en' );
+	return $id;
+}
+
+test(
+	'matkailusivu: relinking its Polylang group does not move the kohteet of a language',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		$pages = travel_pages();
+		run_sync();
+		$contact = en_page( 'Contact' );
+		relink_en_travel( $pages, $contact );
+
+		assert_same( $pages['en']['travel'], Vfd_Travel_Page::page_id( 'en' ) );
+		editor_saves( kohde( SUP, 'en' )->ID );
+		assert_same( $pages['en']['travel'], kohde( SUP, 'en' )->post_parent );
+		Vfd_Travel_Page::on_page_saved( $pages['fi']['travel'] );
+		assert_same( 'en/culture-and-leisure/tourism', Vfd_Travel_Page::paths()['en']['path'] );
+	}
+);
+
+test(
+	'matkailusivu: unlinking the version of a language keeps its kohteet under it',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		$pages = travel_pages();
+		run_sync();
+		pll_save_post_translations(
+			array(
+				'fi' => $pages['fi']['travel'],
+				'uk' => $pages['uk']['travel'],
+			)
+		);
+		unset( $GLOBALS['wpt']['pll']['groups'][ $pages['en']['travel'] ] );
+
+		assert_same( $pages['en']['travel'], Vfd_Travel_Page::page_id( 'en' ) );
+	}
+);
+
+test(
+	'matkailusivu: a version that is not a page is never the matkailusivu',
+	function () {
+		sync_setup( array() );
+		$pages = travel_pages();
+		$kohde = en_page( 'My kohde', Vfd_Store::POST_TYPE );
+		relink_en_travel( $pages, $kohde );
+		admin_saves_settings();
+
+		assert_same( 0, Vfd_Travel_Page::page_id( 'en' ) );
+	}
+);
+
+test(
+	'matkailusivu: saving the settings takes the language versions of the matkailusivu again',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		$pages = travel_pages();
+		run_sync();
+		$tourism = en_page( 'Visit' );
+		relink_en_travel( $pages, $tourism );
+		assert_same( $pages['en']['travel'], Vfd_Travel_Page::page_id( 'en' ) );
+
+		admin_saves_settings();
+
+		assert_same( $tourism, Vfd_Travel_Page::page_id( 'en' ) );
+		assert_same( $tourism, kohde( SUP, 'en' )->post_parent );
+	}
+);
+
+test(
+	'matkailusivu: a language version made after the settings were saved is used once it exists',
+	function () {
+		sync_setup( array() );
+		$pages = travel_pages();
+		pll_save_post_translations(
+			array(
+				'fi' => $pages['fi']['travel'],
+				'uk' => $pages['uk']['travel'],
+			)
+		);
+		unset( $GLOBALS['wpt']['pll']['groups'][ $pages['en']['travel'] ] );
+		admin_saves_settings();
+		assert_same( 0, Vfd_Travel_Page::page_id( 'en' ) );
+
+		relink_en_travel( $pages, $pages['en']['travel'] );
+
+		assert_same( $pages['en']['travel'], Vfd_Travel_Page::page_id( 'en' ) );
+	}
+);
+
+test(
+	'matkailusivu: a trashed version of a language is not its matkailusivu',
+	function () {
+		sync_setup( array() );
+		$pages = travel_pages();
+		assert_same( $pages['en']['travel'], Vfd_Travel_Page::page_id( 'en' ) );
+		wp_trash_post( $pages['en']['travel'] );
+
+		assert_same( 0, Vfd_Travel_Page::page_id( 'en' ) );
+	}
+);
