@@ -195,7 +195,7 @@ final class Vfd_Updater {
 			return null;
 		}
 
-		$package = $this->package_url( is_array( $data['assets'] ?? null ) ? $data['assets'] : array() );
+		$package = $this->package_url( (string) $data['tag_name'], is_array( $data['assets'] ?? null ) ? $data['assets'] : array() );
 		if ( '' === $package ) {
 			return null;
 		}
@@ -210,20 +210,21 @@ final class Vfd_Updater {
 	}
 
 	/**
-	 * Download address of the release's plugin zip. GitHub's automatic source
-	 * archives are not used: their top folder is named after the tag, which
-	 * would move the plugin to a new folder and deactivate it.
+	 * Download address of the release's plugin zip: the one the release
+	 * workflow attached to this release of this repository. Every installed
+	 * site installs it as the site, so a zip from anywhere else on github.com
+	 * (another repository, another release, a branch) is not accepted.
+	 * GitHub's automatic source archives are not used either: their top
+	 * folder is named after the tag, which would move the plugin to a new
+	 * folder and deactivate it.
 	 */
-	private function package_url( array $assets ): string {
+	private function package_url( string $tag, array $assets ): string {
 		$wanted = basename( $this->repo ) . '.zip';
+		$url    = 'https://github.com/' . $this->repo . '/releases/download/' . rawurlencode( $tag ) . '/' . $wanted;
 
 		foreach ( $assets as $asset ) {
-			if ( ! is_array( $asset ) || ( $asset['name'] ?? '' ) !== $wanted ) {
-				continue;
-			}
-			$url = (string) ( $asset['browser_download_url'] ?? '' );
-			if ( str_starts_with( $url, 'https://github.com/' ) ) {
-				return $url;
+			if ( is_array( $asset ) && ( $asset['name'] ?? '' ) === $wanted && 0 === strcasecmp( (string) ( $asset['browser_download_url'] ?? '' ), $url ) ) {
+				return (string) $asset['browser_download_url'];
 			}
 		}
 

@@ -21,14 +21,15 @@ function updater_setup( array ...$responses ): Vfd_Updater {
  * A response like the one GitHub gives for releases/latest.
  */
 function release_response( array $release = array(), int $code = 200 ): array {
+	$tag      = (string) ( $release['tag_name'] ?? 'v0.2.0' );
 	$release += array(
-		'tag_name'     => 'v0.2.0',
+		'tag_name'     => $tag,
 		'body'         => 'Korjattu <synkronointi>.',
 		'published_at' => '2026-12-18T10:00:00Z',
 		'assets'       => array(
 			array(
 				'name'                 => 'circleone-datahub.zip',
-				'browser_download_url' => VFD_TEST_PACKAGE,
+				'browser_download_url' => 'https://github.com/' . VFD_TEST_REPO . '/releases/download/' . $tag . '/circleone-datahub.zip',
 			),
 		),
 	);
@@ -234,6 +235,32 @@ test(
 		);
 
 		assert_same( false, $updater->check( false, array(), VFD_TEST_PLUGIN_BASE ) );
+	}
+);
+
+test(
+	'updater: a zip from another repository or another release on github.com is ignored',
+	function () {
+		foreach ( array(
+			'https://github.com/someone-else/circleone-datahub/releases/download/v0.2.0/circleone-datahub.zip',
+			'https://github.com/CircleOneFI/circleone-datahub/releases/download/v0.1.0/circleone-datahub.zip',
+			'https://github.com/CircleOneFI/circleone-datahub/raw/main/circleone-datahub.zip',
+		) as $url ) {
+			$updater = updater_setup(
+				release_response(
+					array(
+						'assets' => array(
+							array(
+								'name'                 => 'circleone-datahub.zip',
+								'browser_download_url' => $url,
+							),
+						),
+					)
+				)
+			);
+
+			assert_same( false, $updater->check( false, array(), VFD_TEST_PLUGIN_BASE ), $url );
+		}
 	}
 );
 
