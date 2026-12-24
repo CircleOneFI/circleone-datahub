@@ -504,3 +504,23 @@ test(
 		assert_contains( 'red', $lines[0] );
 	}
 );
+
+test(
+	'sync: a käsin lisätty kohde trashed while the translate step runs gets no new language versions',
+	function () {
+		sync_setup( array() );
+		$a                       = manual_kohde( 'Ensimmäinen' );
+		$b                       = manual_kohde( 'Toinen' );
+		$trashed                 = false;
+		Fake_Translator::$before = static function () use ( $b, &$trashed ): void {
+			if ( ! $trashed ) {
+				$trashed = true;
+				wp_trash_post( $b ); // after the queue was built, while the first kohde is translated
+			}
+		};
+		run_sync();
+		assert_true( $trashed );
+		assert_same( array( 'fi' ), array_keys( Vfd_Store::versions( $b ) ) );
+		assert_same( 3, count( Vfd_Store::versions( $a ) ) );
+	}
+);

@@ -579,6 +579,43 @@ test(
 	}
 );
 
+test(
+	'Käännä uudelleen: the former owner of a version cannot translate another user\'s unpublished source into it',
+	function () {
+		sync_setup( array() );
+		$b  = log_in( 'author' );
+		$fi = manual_kohde( 'Kahvila' );
+		written_by( $fi, $b );
+		log_out();
+		Vfd_Translations::run_manual_event( $fi );
+		$en      = Vfd_Store::versions( $fi )['en'];
+		$content = get_post( $en )->post_content;
+		$c       = log_in( 'author' );
+		log_in( 'editor' );
+		written_by( $fi, $c ); // a toimittaja hands the Finnish source to another Author
+		foreach ( array( 'draft', 'pending', 'private' ) as $status ) {
+			written_by( $fi, $c, $status );
+			wp_update_post(
+				array(
+					'ID'           => $fi,
+					'post_content' => '<!-- wp:paragraph --><p>Salainen luonnos</p><!-- /wp:paragraph -->',
+				)
+			);
+			$GLOBALS['wpt']['user'] = array(
+				'id'   => $b,
+				'caps' => $GLOBALS['wpt']['users'][ $b ],
+			);
+			Fake_Translator::reset();
+			$result = Vfd_Translations::retranslate( $en, new Fake_Translator( 0 ) );
+			assert_true( is_wp_error( $result ) && $result->get_error_code() === 'vfd_mt_source_hidden', "refused: $status" );
+			assert_same( array(), Fake_Translator::$sent, "nothing sent: $status" );
+			assert_same( $content, get_post( $en )->post_content, "unchanged: $status" );
+		}
+		written_by( $fi, $c, 'publish' );
+		assert_true( Vfd_Translations::retranslate( $en, new Fake_Translator( 0 ) ), 'a published source is public text' );
+	}
+);
+
 /** @return string What retranslate_notice() prints for the query string. */
 function retranslate_notice_for( string $status ): string {
 	$_GET['vfd_retranslated'] = $status;

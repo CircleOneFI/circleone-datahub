@@ -371,10 +371,16 @@ final class Vfd_Translations {
 	public static function translate_manual( int $source_id, Vfd_Translator $translator, ?array $languages = null, bool $overwrite = false ): array|WP_Error {
 		$source   = Vfd_Lang::of_post( $source_id );
 		$versions = Vfd_Store::versions( $source_id );
-		$targets  = $languages ?? array_values( array_diff( Vfd_Lang::site_languages(), array_keys( $versions ) ) );
-		$texts    = self::manual_texts( $source_id );
-		$post     = get_post( $source_id );
-		$done     = 0;
+		if ( ! $overwrite && ! self::may_add_versions( $source_id ) ) {
+			return array(
+				'posts'      => $versions,
+				'translated' => 0,
+			); // withdrawn since it was queued: a sync's queue is built once per run
+		}
+		$targets = $languages ?? array_values( array_diff( Vfd_Lang::site_languages(), array_keys( $versions ) ) );
+		$texts   = self::manual_texts( $source_id );
+		$post    = get_post( $source_id );
+		$done    = 0;
 
 		foreach ( $targets as $lang ) {
 			if ( $lang === $source || ( isset( $versions[ $lang ] ) && ! $overwrite ) ) {
@@ -487,6 +493,12 @@ final class Vfd_Translations {
 		if ( ! $source || $source === $post_id ) {
 			return new WP_Error( 'vfd_mt_no_source', __( 'Kohteella ei ole suomenkielistä versiota, josta kääntää.', 'circleone-datahub' ) );
 		}
+		// The translation reads the source: its text must be public, or the user's own to read.
+		$source_post = get_post( $source );
+		$public      = $source_post && $source_post->post_status === 'publish' && (string) $source_post->post_password === '';
+		if ( ! $source_post || $source_post->post_status === 'trash' || ( is_user_logged_in() && ! $public && ! current_user_can( 'edit_post', $source ) ) ) {
+			return new WP_Error( 'vfd_mt_source_hidden', __( 'Suomenkielistä versiota ei ole julkaistu, joten sitä ei voi kääntää.', 'circleone-datahub' ) );
+		}
 		// The translation goes to the source's version in this language: it must be this post, whose edit right was checked.
 		if ( (int) ( Vfd_Store::versions( $source )[ Vfd_Lang::of_post( $post_id ) ] ?? 0 ) !== $post_id ) {
 			return new WP_Error( 'vfd_mt_not_linked', __( 'Tämä kieliversio ei ole enää linkitetty suomenkieliseen versioon, josta se käännettiin. Tarkista kohteen kieliversiot.', 'circleone-datahub' ) );
@@ -546,8 +558,13 @@ final class Vfd_Translations {
 		}
 	}
 
+	/** Missing versions are made only for a published, not hidden käsin lisätty kohde of the default language. */
+	private static function may_add_versions( int $source_id ): bool {
+		return Vfd_Lang::of_post( $source_id ) === Vfd_Lang::default_language() && get_post_status( $source_id ) === 'publish' && ! Vfd_Store::is_hidden( $source_id );
+	}
+
 	public static function run_manual_event( int $post_id ): void {
-		if ( Vfd_Lang::of_post( $post_id ) !== Vfd_Lang::default_language() || get_post_status( $post_id ) !== 'publish' ) {
+		if ( ! self::may_add_versions( $post_id ) ) {
 			return;
 		}
 		$result = self::translate_manual( $post_id, Vfd_Sync::make_translator( (int) Vfd_Settings::get( 'char_budget' ) ) );
