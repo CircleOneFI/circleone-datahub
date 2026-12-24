@@ -379,9 +379,9 @@ final class Vfd_Store {
 	 *
 	 * @param array<string, int> $group existing versions, lang => post id
 	 */
-	public static function create_version( array $group, string $lang, string $title, string $content, string $slug = '' ): int {
+	public static function create_version( array $group, string $lang, string $title, string $content, string $slug = '', ?int $author = null ): int {
 		$primary = self::primary( $group );
-		$post_id = self::insert( $lang, $title, $content, self::new_status( $primary, $primary && self::is_hidden( $primary ) ), $slug );
+		$post_id = self::insert( $lang, $title, $content, self::new_status( $primary, $primary && self::is_hidden( $primary ) ), $slug, $author );
 		if ( ! $post_id ) {
 			return 0;
 		}
@@ -454,18 +454,20 @@ final class Vfd_Store {
 	 *                     same slug in different languages, otherwise WordPress
 	 *                     adds a number.
 	 */
-	public static function insert( string $lang, string $title, string $content, string $status, string $slug = '' ): int {
-		$post_id = wp_insert_post(
-			array(
-				'post_type'    => self::POST_TYPE,
-				'post_status'  => $status,
-				'post_title'   => $title,
-				'post_content' => $content,
-				'post_name'    => $slug !== '' ? $slug : sanitize_title( $title ),
-				'post_parent'  => Vfd_Travel_Page::page_id( $lang ),
-			),
-			true
+	/** @param int|null $author null = WordPress's default, the current user (none in the sync) */
+	public static function insert( string $lang, string $title, string $content, string $status, string $slug = '', ?int $author = null ): int {
+		$post = array(
+			'post_type'    => self::POST_TYPE,
+			'post_status'  => $status,
+			'post_title'   => $title,
+			'post_content' => $content,
+			'post_name'    => $slug !== '' ? $slug : sanitize_title( $title ),
+			'post_parent'  => Vfd_Travel_Page::page_id( $lang ),
 		);
+		if ( null !== $author ) {
+			$post['post_author'] = $author;
+		}
+		$post_id = wp_insert_post( $post, true );
 		return is_wp_error( $post_id ) ? 0 : (int) $post_id;
 	}
 

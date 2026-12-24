@@ -281,6 +281,41 @@ test(
 	}
 );
 
+test(
+	'oikeudet: the versions cron translates for a käsin lisätty kohde belong to its author, who may hide them',
+	function () {
+		sync_setup( array() );
+		$author = log_in( 'author' );
+		$fi     = manual_kohde( 'Kesäkahvila' );
+		written_by( $fi, $author );
+		log_out();
+		Vfd_Translations::run_manual_event( $fi ); // the event a publish schedules
+		$versions = Vfd_Store::versions( $fi );
+		assert_same( array( 'en', 'uk' ), array_values( array_diff( array_keys( $versions ), array( 'fi' ) ) ) );
+		foreach ( array( 'en', 'uk' ) as $lang ) {
+			assert_same( $author, get_post( $versions[ $lang ] )->post_author, "author of $lang" );
+		}
+
+		$GLOBALS['wpt']['user'] = array(
+			'id'   => $author,
+			'caps' => $GLOBALS['wpt']['users'][ $author ],
+		); // the same author logs in again
+		editor_saves( $fi, array( Vfd_Fields::HIDE => true ) );
+		foreach ( $versions as $lang => $id ) {
+			assert_same( 'draft', get_post( $id )->post_status, "hidden: $lang" );
+		}
+	}
+);
+
+test(
+	'oikeudet: the versions the sync translates for a DataHub-kohde belong to no user',
+	function () {
+		sync_setup( array( fixture( METSO ) ) );
+		run_sync();
+		assert_same( 0, kohde( METSO, 'uk' )->post_author );
+	}
+);
+
 /* ---------------------------------------------------------------- Käännä uudelleen */
 
 test(

@@ -404,7 +404,8 @@ final class Vfd_Translations {
 			try {
 				$post_id = (int) ( $versions[ $lang ] ?? 0 );
 				if ( ! $post_id ) {
-					$post_id = Vfd_Store::create_version( $versions, $lang, (string) ( $result['title'] ?? $post->post_title ?? '' ), $content, (string) ( $post->post_name ?? '' ) );
+					// The new version belongs to the source's author, who may then correct or hide it; cron has no user.
+					$post_id = Vfd_Store::create_version( $versions, $lang, (string) ( $result['title'] ?? $post->post_title ?? '' ), $content, (string) ( $post->post_name ?? '' ), (int) ( $post->post_author ?? 0 ) );
 					if ( ! $post_id ) {
 						continue;
 					}

@@ -322,6 +322,8 @@ DataHub-id ja lähde ratkaisevat, mihin DataHubin tuotteeseen synkronointi kohte
 
 Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjä saa muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna. Kun ajastettu kieliversio julkaistaan, lisäosa toimii version kirjoittajan oikeuksin.
 
+Käsin lisätyn kohteen konekäännetyt kieliversiot saavat kirjoittajaksi suomenkielisen version kirjoittajan, joten hän voi korjata ja piilottaa ne itse. Ennen versiota 0.7.5 luoduilla versioilla ei ole kirjoittajaa, joten niitä voi muokata vain toimittaja. Kirjoittajan voi vaihtaa kohdelistan pikamuokkauksella. DataHub-kohteilla ja niiden kieliversioilla ei ole kirjoittajaa, koska synkronointi omistaa ne.
+
 ### Polylangin linkit eivät ole omistusta
 
 Polylangissa kuka tahansa, joka saa muokata postausta, voi linkittää sen toisen postauksen kieliversioksi. Lisäosa ei siksi päättele mitään pelkästä linkistä:
@@ -355,7 +357,6 @@ Synkronointi, cron-tehtävät ja WP-CLI ilman `--user`-valitsinta toimivat sivus
 
 ### Tunnetut rajoitukset
 
-- Cronin luomilla konekäännetyillä kieliversioilla ei ole kirjoittajaa. Siksi käsin lisätyn kohteen kirjoittaja ei voi muokata tai piilottaa niitä, vaan sen tekee toimittaja.
 - Matkailusivun kieliversio lukitaan vasta, kun se löytyy ensimmäisen kerran. Sitä ennen tyhjään kielipaikkaan linkitetty sivu voi tulla lukituksi. Tarkista matkailusivun kieliversiot, kun lisäät sivustolle kielen, ja tallenna asetukset.
 - Polylang Pro 3.9.3 näyttää tarkistavan kieliversiolinkkien tallennuksessa vain yleisen muokkausoikeuden. Asiaa ei ole vielä vahvistettu toimivalla sivustolla. Lisäosa ei luota linkkeihin millään yllä kuvatulla reitillä, mutta asia koskisi sivuston muita postauksia, joten se raportoidaan Polylangin kehittäjälle vahvistuksen jälkeen.
 
