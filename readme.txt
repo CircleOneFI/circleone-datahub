@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.8
+Stable tag: 0.8.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.8.0 =
+* Updates are installed only when their zip carries the maintainer's signature, checked over the downloaded file before WordPress installs it. A release without a signature is not offered. Write access to the repository alone can no longer publish an update to the sites.
 
 = 0.7.8 =
 * Restoring an autosave no longer changes the DataHub fields of a DataHub-kohde, nor the source or DataHub-id of any kohde unless a toimittaja restores it: the restore copied the fields past the editor's checks.
