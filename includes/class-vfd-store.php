@@ -533,6 +533,7 @@ final class Vfd_Store {
 	/** DataHub description (plain text, blank lines between paragraphs) as paragraph blocks. */
 	public static function paragraphs( string $text ): string {
 		$blocks = array();
+		$text   = Vfd_Fields::without_controls( $text );
 		foreach ( preg_split( '/\R\s*\R/u', trim( $text ) ) ?: array() as $paragraph ) {
 			$paragraph = trim( $paragraph );
 			if ( $paragraph !== '' ) {

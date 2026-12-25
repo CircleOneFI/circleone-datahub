@@ -13,6 +13,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Vfd_Cli {
 
 	/**
+	 * A table as the terminal gets it: companies and editors type the names
+	 * in it, and a terminal acts on control characters.
+	 */
+	private static function table( array $rows, array $fields ): void {
+		$rows = array_map( static fn( array $row ): array => array_map( static fn( $value ) => is_string( $value ) ? Vfd_Logger::clean( $value ) : $value, $row ), $rows );
+		WP_CLI\Utils\format_items( 'table', $rows, $fields );
+	}
+
+	/** A warning about a kohde, cleaned like table(). */
+	private static function warn( int $post_id, WP_Error $error ): void {
+		WP_CLI::warning( Vfd_Logger::clean( get_the_title( $post_id ) . ': ' . $error->get_error_message() ) );
+	}
+
+	/**
 	 * Run a sync now, synchronously.
 	 *
 	 * ## OPTIONS
@@ -111,7 +125,7 @@ final class Vfd_Cli {
 	public function ping( array $args, array $assoc ): void {
 		$result = ( new Vfd_Client() )->ping();
 		if ( is_wp_error( $result ) ) {
-			WP_CLI::error( $result->get_error_message() );
+			WP_CLI::error( Vfd_Logger::clean( $result->get_error_message() ) );
 		}
 		WP_CLI::success( 'DataHub answered at ' . Vfd_Settings::api_url() . '.' );
 	}
@@ -165,7 +179,7 @@ final class Vfd_Cli {
 					$result = Vfd_Translations::translate_extra_info( $result['posts'], $translator );
 				}
 				if ( is_wp_error( $result ) ) {
-					WP_CLI::warning( get_the_title( $post_id ) . ': ' . $result->get_error_message() );
+					self::warn( $post_id, $result );
 					if ( $result->get_error_code() === 'vfd_mt_budget' ) {
 						break;
 					}
@@ -185,7 +199,7 @@ final class Vfd_Cli {
 			if ( $translator ) {
 				$result = Vfd_Translations::translate_manual( $post_id, $translator );
 				if ( is_wp_error( $result ) ) {
-					WP_CLI::warning( get_the_title( $post_id ) . ': ' . $result->get_error_message() );
+					self::warn( $post_id, $result );
 				}
 			}
 		}
@@ -193,7 +207,7 @@ final class Vfd_Cli {
 			WP_CLI::success( 'Nothing to translate.' );
 			return;
 		}
-		WP_CLI\Utils\format_items( 'table', $rows, array( 'kohde', 'source', 'lang', 'chars' ) );
+		self::table( $rows, array( 'kohde', 'source', 'lang', 'chars' ) );
 		$total = array_sum( array_column( $rows, 'chars' ) );
 		if ( $dry ) {
 			WP_CLI::success( sprintf( 'Dry run: %d versions, %d characters. Budget %s.', count( $rows ), $total, $budget > 0 ? (string) $budget : 'unlimited' ) );
@@ -229,7 +243,7 @@ final class Vfd_Cli {
 			WP_CLI::success( 'Every machine translated version already has the name of its source.' );
 			return;
 		}
-		WP_CLI\Utils\format_items( 'table', $rows, array( 'post_id', 'lang', 'old', 'new' ) );
+		self::table( $rows, array( 'post_id', 'lang', 'old', 'new' ) );
 		WP_CLI::success( sprintf( $dry ? 'Dry run: %d names would change.' : '%d names changed.', count( $rows ) ) );
 	}
 
@@ -265,7 +279,7 @@ final class Vfd_Cli {
 			WP_CLI::success( 'Every language version already uses the images of its own language.' );
 			return;
 		}
-		WP_CLI\Utils\format_items( 'table', $rows, array( 'post_id', 'lang', 'kohde', 'images' ) );
+		self::table( $rows, array( 'post_id', 'lang', 'kohde', 'images' ) );
 		WP_CLI::success( sprintf( $dry ? 'Dry run: %d language versions would change.' : '%d language versions changed.', count( $rows ) ) );
 	}
 

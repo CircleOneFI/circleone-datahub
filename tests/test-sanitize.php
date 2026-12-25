@@ -278,6 +278,80 @@ test(
 	}
 );
 
+/** C0 and C1 control characters other than a line break: a terminal may act on them. */
+const CONTROL_CHARACTERS = '/[\x00-\x09\x0B-\x1F\x7F\x{80}-\x{9F}]/u';
+
+test(
+	'puhdistus: control characters in DataHub text are not saved',
+	function () {
+		$product                               = renamed( fixture( METSO ), 'fi', "Metso \u{9B}2J\u{1B}[0m\u{07}" );
+		$product['contactDetails'][0]['phone'] = "040\u{9B}31m 000 0001";
+		$product['productInformations'][0]['description']                       = "Rivi 1\u{1B}[2J\nRivi 2\u{85}";
+		$product['productCertificates'][0]['certificateDetails']['description'] = "Rivi 1\u{1B}[2J\r\nRivi 2\u{9B}";
+		sync_setup( array( $product ), array( 'translate_names' => true ) );
+		run_sync();
+		assert_same( 'Metso 2J[0m', kohde( METSO, 'fi' )->post_title );
+		assert_same( 'UK:Metso 2J[0m', kohde( METSO, 'uk' )->post_title, 'the machine translated version too' );
+		assert_same( '04031m 000 0001', field( kohde( METSO, 'fi' ), 'vfd_phone' ) );
+		assert_same( 0, preg_match( CONTROL_CHARACTERS, kohde( METSO, 'fi' )->post_content ), 'the description keeps no control character' );
+		assert_same( "Rivi 1[2J\nRivi 2", field( kohde( METSO, 'fi' ), 'vfd_certificates' )[0]['description'], 'several lines keep their line breaks only' );
+	}
+);
+
+test(
+	'puhdistus: a control character inside a tag does not make the tag after cleaning',
+	function () {
+		foreach ( array( "\x0B", "\x0C", "\t", "\r", "\u{85}", "\u{9B}" ) as $c ) {
+			$tag = "<{$c}img src=x onerror=alert(1)>";
+			assert_true( ! str_contains( Vfd_Fields::text( "Nimi $tag" ), '<img' ), 'text: ' . bin2hex( $c ) );
+			assert_true( ! str_contains( Vfd_Fields::lines( "Rivi 1\n$tag" ), '<img' ), 'lines: ' . bin2hex( $c ) );
+		}
+		assert_same( "Rivi 1\nRivi 2\nRivi 3", Vfd_Fields::lines( "Rivi 1\r\nRivi 2\rRivi 3" ), 'line breaks of any kind stay' );
+		assert_same( 'Sarake 1 Sarake 2', Vfd_Fields::text( "Sarake 1\tSarake 2" ), 'a tab is a space' );
+	}
+);
+
+test(
+	'WP-CLI: a name typed with control characters does not reach the operator\'s terminal',
+	function () {
+		sync_setup( array() );
+		$image = wp_insert_post(
+			array(
+				'post_type'   => 'attachment',
+				'post_status' => 'inherit',
+				'post_title'  => 'ranta.jpg',
+			)
+		);
+		update_post_meta( $image, '_wp_attached_file', '2026/12/ranta.jpg' );
+		// WordPress keeps C1 characters in a title an editor types.
+		$id = manual_kohde( "Uimaranta \u{9B}2J\u{1B}[31m", 'fi', array( Vfd_Fields::GALLERY => array( $image ) ) );
+		set_post_thumbnail( $id, $image );
+
+		$out = cli_output( 'translate', array( 'dry-run' => true ) );
+		assert_true( str_contains( $out, 'Uimaranta' ), 'the queue lists the kohde' );
+		assert_same( 0, preg_match( CONTROL_CHARACTERS, $out ), 'translate --dry-run' );
+
+		run_sync();
+		$en = Vfd_Store::versions( $id )['en'];
+		wp_update_post(
+			array(
+				'ID'         => $en,
+				'post_title' => "Beach \u{9B}2J",
+			)
+		);
+		$out = cli_output( 'reset_names', array( 'dry-run' => true ) );
+		assert_true( str_contains( $out, 'Beach' ), 'the old name is listed' );
+		assert_same( 0, preg_match( CONTROL_CHARACTERS, $out ), 'reset-names --dry-run' );
+
+		media_languages_on();
+		pll_set_post_language( $image, 'fi' );
+		PLL()->model->post->create_media_translation( $image, 'en' );
+		$out = cli_output( 'relink_images', array( 'dry-run' => true ) );
+		assert_true( str_contains( $out, 'Beach' ), 'the version is listed' );
+		assert_same( 0, preg_match( CONTROL_CHARACTERS, $out ), 'relink-images --dry-run' );
+	}
+);
+
 test(
 	'puhdistus: a less-than sign that opens no tag stays, as the entity WordPress stores',
 	function () {

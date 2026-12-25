@@ -609,6 +609,11 @@ function wp_is_post_revision( $post ) {
 	$p = get_post( $post );
 	return $p && $p->post_type === 'revision' ? (int) $p->post_parent : false;
 }
+/** Like WordPress: the_title filters run, and they leave control characters alone. */
+function get_the_title( $post = 0 ) {
+	$p = get_post( $post );
+	return $p ? (string) apply_filters( 'the_title', $p->post_title, $p->ID ) : '';
+}
 function get_post_type( $post = null ) {
 	$p = get_post( $post );
 	return $p ? $p->post_type : false;
@@ -1323,6 +1328,8 @@ require_once __DIR__ . '/../includes/class-vfd-admin.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/class-vfd-updater.php';
 require_once __DIR__ . '/../includes/class-vfd-markdown.php';
+require_once __DIR__ . '/../includes/class-vfd-cli.php';
+require_once __DIR__ . '/wp-cli.php';
 require_once __DIR__ . '/fakes.php';
 require_once __DIR__ . '/fixtures.php';
 

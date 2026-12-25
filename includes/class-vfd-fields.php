@@ -34,7 +34,7 @@ final class Vfd_Fields {
 	public const RAW_META = '_vfd_raw_data';
 
 	/** Bump when the mapping changes so unchanged products are rewritten once. */
-	public const MAPPING_VERSION = 2;
+	public const MAPPING_VERSION = 3;
 
 	/** Fields the sync writes from DataHub. Same value in every language version unless listed in LANGUAGE_FIELDS. */
 	public const DATAHUB_FIELDS = array(
@@ -148,12 +148,24 @@ final class Vfd_Fields {
 	 * themselves, so nothing from DataHub is saved before it is cleaned.
 	 */
 	public static function text( mixed $value ): string {
-		return is_scalar( $value ) ? sanitize_text_field( (string) $value ) : '';
+		return is_scalar( $value ) ? sanitize_text_field( self::without_controls( (string) $value ) ) : '';
 	}
 
 	/** Several lines of DataHub text as plain text. */
 	public static function lines( mixed $value ): string {
-		return is_scalar( $value ) ? sanitize_textarea_field( (string) $value ) : '';
+		return is_scalar( $value ) ? sanitize_textarea_field( self::without_controls( (string) $value ) ) : '';
+	}
+
+	/**
+	 * WordPress's text cleaning keeps C0 and C1 control characters (ESC, BEL,
+	 * U+009B), and a terminal acts on them when `wp vfd` prints a name. No
+	 * text needs them. They are dropped before the tags are stripped, never
+	 * after: "<\x0Bimg ...>" is text to strip_tags(), and dropping the \x0B
+	 * afterwards would make it a tag. A tab is a space and any line break \n.
+	 */
+	public static function without_controls( string $text ): string {
+		$text = str_replace( array( "\r\n", "\r", "\t" ), array( "\n", "\n", ' ' ), $text );
+		return (string) preg_replace( '/[\x00-\x09\x0B-\x1F\x7F\x{80}-\x{9F}]/u', '', $text );
 	}
 
 	/** A web address from DataHub, or '' when it is not an http or https address. */

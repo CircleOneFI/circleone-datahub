@@ -230,6 +230,7 @@ DataHubin raakadata tallennetaan lisäksi kokonaisena piilotettuun metakenttää
 Lisäosa puhdistaa DataHubista tulevat arvot ennen kuin se tallentaa ne. Yritykset kirjoittavat DataHubin tekstit itse, joten lisäosa ei luota niihin sellaisenaan.
 
 - **Nimi ja tekstikentät** tallennetaan pelkkänä tekstinä: HTML-merkkaus ja skriptit poistetaan. Sama koskee kuvien vaihtoehtoista tekstiä ja tekijänoikeustekstiä.
+- **Ohjausmerkit**, esimerkiksi ESC ja U+009B, poistetaan nimistä, tekstikentistä ja kuvauksesta. WordPressin oma puhdistus jättää ne, ja pääte voisi toimia niiden mukaan, kun WP-CLI tulostaa kohteen nimen. Rivinvaihdot säilyvät.
 - **Linkit** tallennetaan vain, jos ne ovat http- tai https-osoitteita. Muu osoite, esimerkiksi `javascript:`-alkuinen, jää tyhjäksi, ja some- tai videorivi jätetään kokonaan pois.
 - **Kuvaus** tallennetaan kappaleiksi niin, että merkkaus näkyy sivulla tekstinä eikä toimi koodina.
 
@@ -357,6 +358,8 @@ Kohteen Markdown-versio sisältää kentät vain, kun kohde on julkaistu, sillä
 ### Sivusto, cron ja WP-CLI
 
 Synkronointi, cron-tehtävät ja WP-CLI ilman `--user`-valitsinta toimivat sivuston nimissä, eivätkä yllä kuvatut käyttäjärajoitukset koske niitä. WP-CLI `--user`-valitsimella toimii kyseisen käyttäjän oikeuksin.
+
+WP-CLI-komennot poistavat kohteiden nimistä ja virheilmoituksista ohjausmerkit ennen tulostusta. Toimittajan kirjoittamassa nimessä voi olla merkkejä, jotka WordPress jättää paikalleen ja joiden mukaan pääte voisi esimerkiksi tyhjentää näytön.
 
 ### Tunnetut rajoitukset
 
