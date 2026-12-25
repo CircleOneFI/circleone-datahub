@@ -118,7 +118,7 @@ wp plugin delete wp-visitfinland-datahub
 | Älä tuo | Tuote-id:t, joita ei koskaan tuoda. Jo tuotu kohde piilotetaan kuin poistunut kohde. |
 | Automaattinen synkronointi | Muutossynkronointi kahdesti päivässä ja täysi synkronointi viikoittain |
 | Ilmoitukset | Sähköposti epäonnistumisesta ja toipumisesta. Tyhjä = sivuston ylläpitäjän osoite. |
-| Matkailusivu | Oletuskielen sivu, jonka alle kohteet tulevat. Muilla kielillä käytetään sen Polylang-käännöstä. |
+| Matkailusivu | Oletuskielen sivu, jonka alle kohteet tulevat. Muilla kielillä käytetään sen Polylang-käännöstä, joka otetaan käyttöön asetusten tallennuksessa. |
 | Sivupuu | Näytä kohteet matkailusivun alasivuina sivulistoissa. Oletuksena päällä. |
 | Konekäännös | Käännä puuttuvat kieliversiot Polylang Pron konekäännöksellä |
 | Kohteen nimi | Käännä myös kohteen nimi. Oletuksena pois päältä: konekäännetty kieliversio saa lähdekielen nimen sellaisenaan. |
@@ -333,7 +333,7 @@ Polylangissa kuka tahansa, joka saa muokata postausta, voi linkittää sen toise
 
 - **Kohteet**: DataHub-kohteen kieliversioita ovat vain postaukset, joissa on itsessään kohteen DataHub-id ja joihin synkronointi on kirjoittanut. Kohteeseen linkitetty vieras postaus ei saa kohteen tietoja eikä tule synkronoinnin ylikirjoittamaksi.
 - **Kuvat**: kuvan kieliversio on Polylang-ryhmän rivi, jolla on sama tiedosto kuin alkuperäisellä. Ryhmään linkitettyä vierasta kuvaa ei käytetä eikä poisteta.
-- **Matkailusivu**: asetuksissa valitaan oletuskielen matkailusivu. Muiden kielten sivut lukitaan, kun ne löytyvät ensimmäisen kerran. Sen jälkeen ne vaihtuvat vain, kun ylläpitäjä tallentaa asetukset. Jos vaihdat matkailusivun kieliversiota, tallenna asetukset sen jälkeen.
+- **Matkailusivu**: asetuksissa valitaan oletuskielen matkailusivu. Muiden kielten sivut otetaan käyttöön ja vaihtuvat vain, kun ylläpitäjä tallentaa asetukset. Silloin lisäosa ottaa ne matkailusivun Polylang-ryhmästä sellaisena kuin se on tallennushetkellä. Asetussivu näyttää ennen tallennusta, minkä kielen sivun tallennus ottaa käyttöön tai poistaa. Kun lisäät tai vaihdat matkailusivun kieliversion, tallenna asetukset.
 - **Käännä uudelleen** kirjoittaa vain siihen kieliversioon, jossa painiketta painettiin, ja vain jos se on yhä lähdeversion kieliversio. Se kääntää lähdeversion vain, jos lähde on julkaistu ilman salasanaa tai käyttäjä saa muokata sitä. Näin version entinen omistaja ei saa toisen käyttäjän julkaisematonta tekstiä, jos toimittaja on vaihtanut lähteen kirjoittajan.
 
 ### Konekäännös
@@ -363,7 +363,6 @@ WP-CLI-komennot poistavat kohteiden nimistä ja virheilmoituksista ohjausmerkit 
 
 ### Tunnetut rajoitukset
 
-- Matkailusivun kieliversio lukitaan vasta, kun se löytyy ensimmäisen kerran. Sitä ennen tyhjään kielipaikkaan linkitetty sivu voi tulla lukituksi. Tarkista matkailusivun kieliversiot, kun lisäät sivustolle kielen, ja tallenna asetukset.
 - Polylang Pro 3.9.3 näyttää tarkistavan kieliversiolinkkien tallennuksessa vain yleisen muokkausoikeuden. Asiaa ei ole vielä vahvistettu toimivalla sivustolla. Lisäosa ei luota linkkeihin millään yllä kuvatulla reitillä, mutta asia koskisi sivuston muita postauksia, joten se raportoidaan Polylangin kehittäjälle vahvistuksen jälkeen.
 
 ## Synkronointi

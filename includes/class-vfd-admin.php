@@ -249,9 +249,22 @@ final class Vfd_Admin {
 							);
 							wp_dropdown_pages( $dropdown ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_dropdown_pages() escapes the name, id and titles itself
 							?>
-							<p class="description"><?php esc_html_e( 'Kohteet näkyvät tämän sivun alasivuina URL:ssa, osionavigaatiossa ja murupolussa. Valitse oletuskielen sivu; muilla kielillä käytetään sen Polylang-käännöstä. Käännös otetaan käyttöön, kun se löytyy ensimmäisen kerran. Jos vaihdat käännökseksi toisen sivun, tallenna asetukset.', 'circleone-datahub' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Kohteet näkyvät tämän sivun alasivuina URL:ssa, osionavigaatiossa ja murupolussa. Valitse oletuskielen sivu; muilla kielillä käytetään sen Polylang-käännöstä. Käännös otetaan käyttöön vasta, kun tallennat asetukset: kun lisäät tai vaihdat matkailusivun käännöksen, tallenna asetukset uudelleen.', 'circleone-datahub' ); ?></p>
 							<?php foreach ( Vfd_Travel_Page::paths() as $lang => $entry ) : ?>
 								<p><code><?php echo esc_html( strtoupper( $lang ) ); ?></code> <a href="<?php echo esc_url( $entry['url'] ); ?>"><?php echo esc_html( $entry['url'] ); ?></a></p>
+							<?php endforeach; ?>
+							<?php foreach ( Vfd_Travel_Page::pending_pins() as $lang => $next ) : ?>
+								<p class="notice notice-info inline">
+									<code><?php echo esc_html( strtoupper( $lang ) ); ?></code>
+									<?php if ( $next ) : ?>
+										<?php
+										/* translators: %s: page title, id and status */
+										printf( esc_html__( 'Matkailusivun Polylang-käännös on nyt %s. Se otetaan käyttöön, kun tallennat asetukset.', 'circleone-datahub' ), '<a href="' . esc_url( (string) get_edit_post_link( $next ) ) . '">' . esc_html( sprintf( '%s (#%d, %s)', get_the_title( $next ), $next, get_post_status( $next ) ) ) . '</a>' );
+										?>
+									<?php else : ?>
+										<?php esc_html_e( 'Matkailusivun Polylang-ryhmässä ei ole enää tämän kielen sivua. Kun tallennat asetukset, tämän kielen kohteilta poistuu yläsivu.', 'circleone-datahub' ); ?>
+									<?php endif; ?>
+								</p>
 							<?php endforeach; ?>
 							<?php if ( (int) $s['travel_page'] && $multi && count( Vfd_Travel_Page::page_ids() ) < count( Vfd_Lang::site_languages() ) ) : ?>
 								<p class="notice notice-warning inline"><?php esc_html_e( 'Matkailusivulta puuttuu käännös joillakin kielillä. Niiden kielten kohteilla ei ole yläsivua.', 'circleone-datahub' ); ?></p>

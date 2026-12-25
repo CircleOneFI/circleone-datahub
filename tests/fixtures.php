@@ -180,6 +180,7 @@ function travel_pages(): array {
 	pll_save_post_translations( array_map( static fn( $p ) => $p['section'], $pages ) );
 	pll_save_post_translations( array_map( static fn( $p ) => $p['travel'], $pages ) );
 	Vfd_Settings::update( array( 'travel_page' => $pages['fi']['travel'] ) );
+	Vfd_Travel_Page::repin(); // as the settings form does
 	Vfd_Travel_Page::refresh_paths();
 	return $pages;
 }

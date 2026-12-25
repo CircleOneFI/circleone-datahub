@@ -5,9 +5,9 @@
  *
  * The settings name the matkailusivu in the default language; with Polylang
  * each language uses that page's translation, pinned in VERSIONS_OPTION when
- * it is first found and taken again only when an administrator saves the
- * settings. Any user who may edit a post can relink a Polylang group, so the
- * group alone never moves the kohteet of a language. A kohde's post_parent is the
+ * an administrator saves the settings, and only then. Any user who may edit
+ * a post can relink a Polylang group, so the group alone never gives or
+ * moves the matkailusivu of a language. A kohde's post_parent is the
  * matkailusivu of its language, so its ancestors are the matkailusivu and
  * the pages above it, and its URL is the matkailusivu URL plus its slug.
  *
@@ -57,10 +57,11 @@ final class Vfd_Travel_Page {
 	}
 
 	/**
-	 * Matkailusivu of a language, 0 when none is set or it has no translation.
-	 * A language version is pinned the first time it is found, and stays the
-	 * matkailusivu while it is a page in that language and not in the trash,
-	 * whatever its Polylang group says later. repin() takes them again.
+	 * Matkailusivu of a language, 0 when none is set or no version of it is
+	 * pinned. The version of another language is the one pinned when an
+	 * administrator last saved the settings (pin()), while it is a page in
+	 * that language and not in the trash, whatever its Polylang group says
+	 * now: any user who may edit a post can relink the group.
 	 */
 	public static function page_id( string $lang ): int {
 		$page = (int) Vfd_Settings::get( 'travel_page' );
@@ -72,22 +73,7 @@ final class Vfd_Travel_Page {
 		}
 		$pinned = get_option( self::VERSIONS_OPTION );
 		$langs  = is_array( $pinned ) && (int) ( $pinned['page'] ?? 0 ) === $page ? (array) ( $pinned['langs'] ?? array() ) : array();
-		if ( ! isset( $langs[ $lang ] ) ) {
-			$found = Vfd_Lang::post_in( $page, $lang );
-			if ( ! self::is_page_in( $found, $lang ) ) {
-				return 0;
-			}
-			$langs[ $lang ] = $found;
-			update_option(
-				self::VERSIONS_OPTION,
-				array(
-					'page'  => $page,
-					'langs' => $langs,
-				),
-				false
-			);
-		}
-		$id = (int) $langs[ $lang ];
+		$id     = (int) ( $langs[ $lang ] ?? 0 );
 		return self::is_page_in( $id, $lang ) ? $id : 0;
 	}
 
@@ -97,13 +83,65 @@ final class Vfd_Travel_Page {
 	}
 
 	/**
-	 * Take the language versions of the matkailusivu again from Polylang. The
+	 * The language versions the Polylang group of the matkailusivu has now:
+	 * what the next save of the settings pins. The settings page shows those
+	 * that differ from the pinned ones.
+	 *
+	 * @return int[] lang => page id, other languages than the matkailusivu's own.
+	 */
+	public static function proposed(): array {
+		$page  = (int) Vfd_Settings::get( 'travel_page' );
+		$langs = array();
+		if ( ! $page || ! Vfd_Lang::is_multilingual() ) {
+			return $langs;
+		}
+		foreach ( Vfd_Lang::site_languages() as $lang ) {
+			$found = Vfd_Lang::post_in( $page, $lang );
+			if ( $lang !== Vfd_Lang::of_post( $page ) && self::is_page_in( $found, $lang ) ) {
+				$langs[ $lang ] = $found;
+			}
+		}
+		return $langs;
+	}
+
+	/**
+	 * What the next save of the settings changes, for the settings page.
+	 *
+	 * @return int[] lang => page id the save pins, 0 when it unpins the language.
+	 */
+	public static function pending_pins(): array {
+		$proposed = self::proposed();
+		$changes  = array();
+		foreach ( Vfd_Lang::is_multilingual() ? Vfd_Lang::site_languages() : array() as $lang ) {
+			$next = $proposed[ $lang ] ?? 0;
+			if ( $lang !== Vfd_Lang::of_post( (int) Vfd_Settings::get( 'travel_page' ) ) && $next !== self::page_id( $lang ) ) {
+				$changes[ $lang ] = $next;
+			}
+		}
+		return $changes;
+	}
+
+	private static function pin(): void {
+		update_option(
+			self::VERSIONS_OPTION,
+			array(
+				'page'  => (int) Vfd_Settings::get( 'travel_page' ),
+				'langs' => self::proposed(),
+			),
+			false
+		);
+	}
+
+	/**
+	 * Pin the language versions of the matkailusivu again from Polylang. The
 	 * settings form calls this on every save, also when nothing in the
-	 * settings changed, so an administrator can confirm a relinked version.
+	 * settings changed, so an administrator confirms a new or relinked
+	 * version. Nothing else pins: a request, a sync or an editor's save only
+	 * reads the pins.
 	 */
 	public static function repin(): void {
 		$before = self::page_ids();
-		delete_option( self::VERSIONS_OPTION );
+		self::pin();
 		if ( self::page_ids() !== $before ) {
 			self::refresh_paths();
 			self::update_parents();
@@ -238,8 +276,13 @@ final class Vfd_Travel_Page {
 	}
 
 	public static function on_settings_saved( mixed $old_value, mixed $new_value ): void {
+		// The form pinned before the save (repin(), in the sanitize callback), for the page that was set then.
+		$moved = (int) ( $old_value['travel_page'] ?? 0 ) !== (int) ( $new_value['travel_page'] ?? 0 );
+		if ( $moved ) {
+			self::pin();
+		}
 		self::refresh_paths();
-		if ( (int) ( $old_value['travel_page'] ?? 0 ) !== (int) ( $new_value['travel_page'] ?? 0 ) ) {
+		if ( $moved ) {
 			self::update_parents();
 		}
 	}

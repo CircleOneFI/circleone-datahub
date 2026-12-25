@@ -444,24 +444,125 @@ test(
 	}
 );
 
+/** The matkailusivu has no English version when the settings are saved. */
+function travel_pages_without_en(): array {
+	$pages = travel_pages();
+	pll_save_post_translations(
+		array(
+			'fi' => $pages['fi']['travel'],
+			'uk' => $pages['uk']['travel'],
+		)
+	);
+	unset( $GLOBALS['wpt']['pll']['groups'][ $pages['en']['travel'] ] );
+	admin_saves_settings();
+	return $pages;
+}
+
 test(
-	'matkailusivu: a language version made after the settings were saved is used once it exists',
+	'matkailusivu: a language version made after the settings were saved is used once an administrator saves them',
 	function () {
 		sync_setup( array() );
-		$pages = travel_pages();
-		pll_save_post_translations(
-			array(
-				'fi' => $pages['fi']['travel'],
-				'uk' => $pages['uk']['travel'],
-			)
-		);
-		unset( $GLOBALS['wpt']['pll']['groups'][ $pages['en']['travel'] ] );
-		admin_saves_settings();
+		$pages = travel_pages_without_en();
 		assert_same( 0, Vfd_Travel_Page::page_id( 'en' ) );
 
 		relink_en_travel( $pages, $pages['en']['travel'] );
+		assert_same( 0, Vfd_Travel_Page::page_id( 'en' ), 'not before' );
+		assert_same( array( 'en' => $pages['en']['travel'] ), Vfd_Travel_Page::pending_pins(), 'the settings page shows what the save takes' );
 
+		admin_saves_settings();
 		assert_same( $pages['en']['travel'], Vfd_Travel_Page::page_id( 'en' ) );
+		assert_same( array(), Vfd_Travel_Page::pending_pins() );
+
+		wp_trash_post( $pages['uk']['travel'] );
+		$uk = wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+		pll_set_post_language( $uk, 'uk' );
+		pll_save_post_translations(
+			array(
+				'fi' => $pages['fi']['travel'],
+				'uk' => $uk,
+			)
+		);
+		unset( $GLOBALS['wpt']['pll']['groups'][ $pages['en']['travel'] ] );
+		assert_same(
+			array(
+				'en' => 0,
+				'uk' => $uk,
+			),
+			Vfd_Travel_Page::pending_pins(),
+			'unlinked and relinked versions'
+		);
+	}
+);
+
+test(
+	'matkailusivu: choosing another matkailusivu takes its language versions',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		travel_pages();
+		run_sync();
+		$fi = wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Nähtävää',
+			)
+		);
+		pll_set_post_language( $fi, 'fi' );
+		$en = en_page( 'Sights' );
+		pll_save_post_translations(
+			array(
+				'fi' => $fi,
+				'en' => $en,
+			)
+		);
+		$before = Vfd_Settings::all();
+		update_option(
+			Vfd_Settings::OPTION,
+			Vfd_Admin::sanitize(
+				array(
+					'api_key'     => '',
+					'travel_page' => $fi,
+				) + $before
+			),
+			false
+		);
+		Vfd_Travel_Page::on_settings_saved( $before, Vfd_Settings::all() );
+
+		assert_same( $en, Vfd_Travel_Page::page_id( 'en' ) );
+		assert_same( $en, kohde( SUP, 'en' )->post_parent );
+		assert_same( 0, Vfd_Travel_Page::page_id( 'uk' ), 'the new page has no Ukrainian version' );
+	}
+);
+
+test(
+	'matkailusivu: a page linked into its Polylang group never becomes the matkailusivu of a language without one',
+	function () {
+		sync_setup( array( fixture( SUP ) ) );
+		$pages = travel_pages_without_en();
+		run_sync();
+		foreach ( array( 'publish', 'draft' ) as $status ) {
+			$other = en_page( 'Contact' );
+			wp_update_post(
+				array(
+					'ID'          => $other,
+					'post_status' => $status,
+				)
+			);
+			relink_en_travel( $pages, $other ); // any user who may edit a post can link it
+
+			assert_same( 0, Vfd_Travel_Page::page_id( 'en' ), $status );
+			run_sync();
+			editor_saves( kohde( SUP, 'en' )->ID );
+			assert_same( 0, kohde( SUP, 'en' )->post_parent, "$status: no parent" );
+			Vfd_Travel_Page::on_page_saved( $other );
+			assert_true( ! isset( Vfd_Travel_Page::paths()['en'] ), "$status: no path" );
+			assert_same( 0, Vfd_Travel_Page::page_id( 'en' ), "$status: not pinned by any of it" );
+		}
 	}
 );
 
