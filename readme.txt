@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.8.2
+Stable tag: 0.9.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,15 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.9.0 =
+* A kohde no longer has a page of its own. It is a card on the matkailusivu, and every link to a kohde leads to its card (`#kohde-<slug>`) or, when an editor has attached one, to its page. Without a published matkailusivu in the language the link leads to the front page of the language.
+* New field "Kohteen sivu" in the sidebar: an ordinary page attached to a kohde. The choice is shared by the language versions, and each language uses the published translation of the page. The list of kohteet shows it in the column "Sivu".
+* For themes: `Vfd_Page::of( $kohde_id )` returns the page of a kohde in the language of the version (0 without one), and `vfd_product_anchor( $kohde_id )` returns the id to print on the card.
+* A request for the own address of a kohde is redirected (301) to where its link leads. Kohteet are no longer in the sitemap of WordPress or The SEO Framework. They stay in the site search.
+* Removed: the page tree and the setting "Sivupuu", the address of a kohde under the matkailusivu, the fields in the Markdown response of a kohde, and the notice "Tämä teksti on konekäännetty." in the content with its filter `vfd_machine_translation_notice`. The meta `vfd_machine_translated` stays, and the theme shows the notice.
+* The update clears the parent page of every kohde, the stored paths and the old rewrite rules by itself. Old addresses of the form `/matkailu/<kohde>/` are not redirected.
+* `vfd_get_travel_products()` no longer needs a matkailusivu to be chosen.
 
 = 0.8.2 =
 * An update is offered with a "circleone-signed:" address that only this plugin's own signature check can download. If the plugin is not loaded when the update is installed (deactivated, not network active on a site of a network, wp --skip-plugins), the update fails instead of being installed unchecked.
