@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,9 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.9.1 =
+* The field "Kohteen sivu" takes from a logged-in user only a published page or a page they may read, and the column "Sivu" in the list of kohteet shows "julkaisematon sivu" instead of the name of an unpublished page to a user who may not read it. In 0.9.0 a user who could edit a kohde could learn the name of another user's draft or private page by sending its id in the form.
 
 = 0.9.0 =
 * A kohde no longer has a page of its own. It is a card on the matkailusivu, and every link to a kohde leads to its card (`#kohde-<slug>`) or, when an editor has attached one, to its page. Without a published matkailusivu in the language the link leads to the front page of the language.
