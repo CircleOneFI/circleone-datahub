@@ -325,7 +325,8 @@ final class Vfd_Editor {
 		if ( ! $page ) {
 			return;
 		}
-		$title = esc_html( get_the_title( $page ) );
+		// A page that is not published is named only to a user who may read it.
+		$title = esc_html( Vfd_Page::readable( $page ) ? get_the_title( $page ) : __( 'julkaisematon sivu', 'circleone-datahub' ) );
 		$link  = (string) get_edit_post_link( $page );
 		echo $link !== '' ? '<a href="' . esc_url( $link ) . '">' . $title . '</a>' : $title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the title is escaped above
 		if ( ! $public ) {

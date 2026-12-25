@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Vfd_Page {
 
 	public static function register(): void {
-		add_filter( 'acf/update_value/key=' . Vfd_Fields::key( Vfd_Fields::PAGE ), array( self::class, 'clean_value' ) );
+		add_filter( 'acf/update_value/key=' . Vfd_Fields::key( Vfd_Fields::PAGE ), array( self::class, 'clean_value' ), 10, 2 );
 		add_filter( 'post_type_link', array( self::class, 'filter_link' ), 10, 2 );
 		add_action( 'template_redirect', array( self::class, 'redirect' ) );
 		add_filter( 'wp_sitemaps_post_types', array( self::class, 'without_kohteet' ) );
@@ -36,10 +36,32 @@ final class Vfd_Page {
 
 	/* ------------------------------------------------------------ kohteen sivu */
 
-	/** Whatever a form sends, only the id of a page is stored. */
-	public static function clean_value( mixed $value ): int|string {
+	/**
+	 * Whatever a form sends, only the id of a page is stored, and a user
+	 * chooses only a page they may know of (readable()): the list of kohteet
+	 * and ACF's form show the name of the chosen page, and ACF's own picker
+	 * offers a user only the pages they may read. A page that is already
+	 * stored stays when the form sends it again.
+	 */
+	public static function clean_value( mixed $value, mixed $post_id = 0 ): int|string {
 		$id = is_scalar( $value ) ? absint( $value ) : 0;
-		return $id && get_post_type( $id ) === 'page' ? $id : '';
+		if ( ! $id || get_post_type( $id ) !== 'page' ) {
+			return '';
+		}
+		if ( self::readable( $id ) ) {
+			return $id;
+		}
+		$stored = is_numeric( $post_id ) ? absint( get_post_meta( (int) $post_id, Vfd_Fields::PAGE, true ) ) : 0;
+		return $stored ? $stored : '';
+	}
+
+	/**
+	 * Whether the current user may know of a page: a published one is public,
+	 * another one only for a user who may read it. No user (cron, WP-CLI) is
+	 * the site itself and is not limited.
+	 */
+	public static function readable( int $page ): bool {
+		return get_post_status( $page ) === 'publish' || ! get_current_user_id() || current_user_can( 'read_post', $page );
 	}
 
 	/**

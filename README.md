@@ -332,7 +332,7 @@ Synkronointi ja käsin lisätyn kohteen julkaisu konekääntävät puuttuvat kie
 - Kohteen kentät muokataan ACF-lomakkeella. WordPressin oma Mukautetut kentät -laatikko ei kirjoita kohteen `vfd_`-kenttiin kenellekään, ei myöskään kohteen revision tai automaattisen tallennuksen kautta. ACF Pro 6.8.11 ja uudemmat estävät saman ACF-kentille, mutta lisäosan este ei riipu ACF:n versiosta.
 - Automaattisen tallennuksen palautus (wp-admin/revision.php) ei muuta DataHub-kohteen DataHub-kenttiä. Muuten kuin toimittajan palauttamana se ei muuta minkään kohteen DataHub-id:tä eikä lähdettä. Palautus kopioi kentät ohi ACF-lomakkeen tarkistusten, joten lisäosa tarkistaa kopion erikseen.
 - Osoitekenttiin tallentuu vain http- tai https-osoite, kirjoittipa sen toimittaja, synkronointi tai jokin muu ACF-tallennus. Sama koskee toistuvien rivien osoitteita, kuten lisälinkkejä ja somelinkkejä. Lomake kertoo, miksi esimerkiksi `javascript:`-alkuinen osoite ei kelpaa.
-- Kenttään Kohteen sivu tallentuu vain sivun tunniste. Linkki syntyy vain, kun sivu on julkaistu.
+- Kenttään Kohteen sivu tallentuu vain sivun tunniste. Linkki syntyy vain, kun sivu on julkaistu. Käyttäjä voi valita julkaisemattoman sivun vain, jos hän saa lukea sen, eikä kohdelista näytä muille sen nimeä.
 
 ### Julkinen näkyvyys
 

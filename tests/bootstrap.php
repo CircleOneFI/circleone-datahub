@@ -177,6 +177,14 @@ function wpt_user_can( ?array $user, $capability, ...$args ) {
 	}
 	$needed = array( $capability );
 	$post   = isset( $args[0] ) ? get_post( (int) $args[0] ) : null;
+	if ( $capability === 'read_post' ) {
+		if ( $post && $post->post_status === 'publish' ) {
+			return true; // every role has "read"
+		}
+		// Like map_meta_cap(): an unpublished post is read by those who may edit it. A private
+		// one needs read_private_posts, which the test roles have together with edit_private_posts.
+		$capability = 'edit_post';
+	}
 	if ( $capability === 'publish_post' ) {
 		$needed = array( 'publish_posts' );
 	} elseif ( $capability === 'edit_post' ) {

@@ -67,6 +67,38 @@ test(
 );
 
 test(
+	'oikeudet: a user learns nothing of a page they may not read through the page of a kohde',
+	function () {
+		sync_setup( array() );
+		$kohde  = manual_kohde( 'Kesäkahvila' );
+		$secret = a_page( 'Koulun lakkautus', 'fi', 'draft' );
+		$public = a_page( 'Melonta' );
+		$user   = log_in( 'contributor' );
+		written_by( $kohde, $user, 'draft' );
+
+		editor_saves( $kohde, array( Vfd_Fields::PAGE => $secret ) );
+		assert_same( '', field( $kohde, Vfd_Fields::PAGE ), 'an unpublished page of another user is not taken' );
+		editor_saves( $kohde, array( Vfd_Fields::PAGE => $public ) );
+		assert_same( $public, field( $kohde, Vfd_Fields::PAGE ), 'a published page is' );
+
+		log_out();
+		editor_saves( $kohde, array( Vfd_Fields::PAGE => $secret ) );
+		assert_same( $secret, field( $kohde, Vfd_Fields::PAGE ), 'the site itself is not limited' );
+
+		log_in( 'contributor' );
+		written_by( $kohde, get_current_user_id(), 'draft' );
+		$column = column_of( 'vfd_page', $kohde );
+		assert_true( ! str_contains( $column, 'Koulun lakkautus' ), 'the list of kohteet does not show its name' );
+		assert_contains( 'julkaisematon sivu', $column );
+		editor_saves( $kohde, array( Vfd_Fields::PAGE => $secret ) );
+		assert_same( $secret, field( $kohde, Vfd_Fields::PAGE ), 'saving the form again keeps the page a toimittaja chose' );
+
+		log_in( 'editor' );
+		assert_contains( '>Koulun lakkautus</a>', column_of( 'vfd_page', $kohde ), 'a toimittaja may read the draft' );
+	}
+);
+
+test(
 	'oikeudet: a toimittaja who may edit every version still changes them all',
 	function () {
 		sync_setup( array() );
