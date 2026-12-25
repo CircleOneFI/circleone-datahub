@@ -6,13 +6,18 @@ const VFD_TEST_PLUGIN_BASE = 'circleone-datahub/circleone-datahub.php';
 const VFD_TEST_REPO        = 'CircleOneFI/circleone-datahub';
 const VFD_TEST_PACKAGE     = 'https://github.com/CircleOneFI/circleone-datahub/releases/download/v0.2.0/circleone-datahub.zip';
 
+/** A file of tests/fixtures/signature: bytes signed with ssh-keygen -Y sign and a throwaway key. */
+function signature_fixture( string $name ): string {
+	return (string) file_get_contents( __DIR__ . '/fixtures/signature/' . $name );
+}
+
 /**
  * A fresh updater: nothing cached, nothing requested, the given GitHub answers queued.
  */
 function updater_setup( array ...$responses ): Vfd_Updater {
 	$GLOBALS['vfd_test_http']          = $responses;
 	$GLOBALS['vfd_test_http_requests'] = array();
-	$updater                           = new Vfd_Updater( VFD_TEST_PLUGIN_FILE, VFD_TEST_REPO );
+	$updater                           = new Vfd_Updater( VFD_TEST_PLUGIN_FILE, VFD_TEST_REPO, array( signature_fixture( 'release.pub' ) ) );
 	$updater->forget();
 	return $updater;
 }
@@ -30,6 +35,10 @@ function release_response( array $release = array(), int $code = 200 ): array {
 			array(
 				'name'                 => 'circleone-datahub.zip',
 				'browser_download_url' => 'https://github.com/' . VFD_TEST_REPO . '/releases/download/' . $tag . '/circleone-datahub.zip',
+			),
+			array(
+				'name'                 => 'circleone-datahub.zip.sig',
+				'browser_download_url' => 'https://github.com/' . VFD_TEST_REPO . '/releases/download/' . $tag . '/circleone-datahub.zip.sig',
 			),
 		),
 	);
@@ -303,6 +312,105 @@ test(
 
 		assert_same( false, $updater->details( false, 'plugin_information', (object) array( 'slug' => 'akismet' ) ) );
 		assert_same( false, $updater->details( false, 'query_plugins', (object) array( 'slug' => 'circleone-datahub' ) ) );
+		assert_same( array(), $GLOBALS['vfd_test_http_requests'] );
+	}
+);
+
+test(
+	'updater: a release without the maintainer\'s signature, or with one from another release, is not offered',
+	function () {
+		$zip = array(
+			'name'                 => 'circleone-datahub.zip',
+			'browser_download_url' => VFD_TEST_PACKAGE,
+		);
+		foreach ( array(
+			array( $zip ),
+			array(
+				$zip,
+				array(
+					'name'                 => 'circleone-datahub.zip.sig',
+					'browser_download_url' => 'https://github.com/CircleOneFI/circleone-datahub/releases/download/v0.1.0/circleone-datahub.zip.sig',
+				),
+			),
+		) as $assets ) {
+			$updater = updater_setup( release_response( array( 'assets' => $assets ) ) );
+			assert_same( false, $updater->check( false, array(), VFD_TEST_PLUGIN_BASE ) );
+		}
+	}
+);
+
+test(
+	'allekirjoitus: a signature ssh-keygen made with the release key over these bytes is valid',
+	function () {
+		$file = __DIR__ . '/fixtures/signature/circleone-datahub.zip';
+		$keys = array( signature_fixture( 'release.pub' ) );
+		assert_true( Vfd_Updater::verify_signature( $file, signature_fixture( 'release.sig' ), $keys ) );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'other-key.sig' ), $keys ), 'another key' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'wrong-namespace.sig' ), $keys ), 'signed for another purpose' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, '', $keys ), 'no signature' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, "-----BEGIN SSH SIGNATURE-----\nU1NIU0lH\n-----END SSH SIGNATURE-----", $keys ), 'a broken signature' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'release.sig' ), array() ), 'no trusted key' );
+		$changed = tempnam( sys_get_temp_dir(), 'vfd' );
+		file_put_contents( $changed, file_get_contents( $file ) . 'x' );
+		assert_same( false, Vfd_Updater::verify_signature( $changed, signature_fixture( 'release.sig' ), $keys ), 'changed bytes' );
+		unlink( $changed );
+	}
+);
+
+test(
+	'allekirjoitus: the plugin trusts at least one Ed25519 release key',
+	function () {
+		assert_true( count( Vfd_Updater::RELEASE_KEYS ) > 0 );
+		foreach ( Vfd_Updater::RELEASE_KEYS as $key ) {
+			$blob = base64_decode( explode( ' ', $key )[1] ?? '', true );
+			assert_true( str_starts_with( $key, 'ssh-ed25519 ' ) && is_string( $blob ) && strlen( $blob ) === 51, $key );
+		}
+	}
+);
+
+/** WordPress downloads the package of an update through upgrader_pre_download first. */
+function update_download( Vfd_Updater $updater, string $package, ?string $signature = null, array $hook_extra = array() ): mixed {
+	$GLOBALS['vfd_test_downloads'] = array( $package => signature_fixture( 'circleone-datahub.zip' ) );
+	$GLOBALS['vfd_test_http']      = null === $signature ? array(
+		array(
+			'response' => array( 'code' => 404 ),
+			'body'     => 'Not Found',
+		),
+	) : array(
+		array(
+			'response' => array( 'code' => 200 ),
+			'body'     => $signature,
+		),
+	);
+	return $updater->verify_download( false, $package, null, $hook_extra );
+}
+
+test(
+	'allekirjoitus: an update is installed only when its zip carries the maintainer\'s signature',
+	function () {
+		$updater = updater_setup();
+		$file    = update_download( $updater, VFD_TEST_PACKAGE, signature_fixture( 'release.sig' ) );
+		assert_true( is_string( $file ) && file_get_contents( $file ) === signature_fixture( 'circleone-datahub.zip' ), 'the downloaded zip is installed' );
+		assert_same( array( VFD_TEST_PACKAGE . '.sig' ), $GLOBALS['vfd_test_http_requests'] );
+		unlink( $file );
+
+		$before = glob( sys_get_temp_dir() . '/vfd-download-*' ) ?: array();
+		foreach ( array( 'other-key.sig', 'wrong-namespace.sig', null ) as $sig ) {
+			$result = update_download( $updater, VFD_TEST_PACKAGE, null === $sig ? null : signature_fixture( $sig ) );
+			assert_true( is_wp_error( $result ) && $result->get_error_code() === 'vfd_package_signature', (string) $sig );
+			assert_same( $before, glob( sys_get_temp_dir() . '/vfd-download-*' ) ?: array(), 'the refused zip is deleted' );
+		}
+
+		$result = update_download( $updater, 'https://example.test/circleone-datahub.zip', signature_fixture( 'other-key.sig' ), array( 'plugin' => VFD_TEST_PLUGIN_BASE ) );
+		assert_true( is_wp_error( $result ), 'any package of this plugin, wherever it comes from' );
+	}
+);
+
+test(
+	'allekirjoitus: the packages of other plugins are left to WordPress',
+	function () {
+		$updater = updater_setup();
+		assert_same( false, update_download( $updater, 'https://downloads.wordpress.org/plugin/akismet.zip', null, array( 'plugin' => 'akismet/akismet.php' ) ) );
 		assert_same( array(), $GLOBALS['vfd_test_http_requests'] );
 	}
 );

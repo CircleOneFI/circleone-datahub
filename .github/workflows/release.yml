@@ -1,7 +1,9 @@
 name: Release
 
-# Pushing a tag like v0.2.0 builds the plugin zip and publishes it as a GitHub
-# release. Installed plugins find their updates from the latest release.
+# Pushing a tag like v0.2.0 builds the plugin zip and makes a draft GitHub
+# release of it. The maintainer signs the zip and publishes the release with
+# bin/sign-release.sh: installed plugins take only a signed zip from the
+# latest published release, and a draft is never offered.
 #
 # Every site installs the release as the site, so the tag must point to a
 # commit on main, and only the publish job, which runs no code from the
@@ -84,12 +86,13 @@ jobs:
         with:
           name: release
 
-      - name: Publish the release
+      - name: Make the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" circleone-datahub.zip \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
+            --draft \
             --title "$GITHUB_REF_NAME" \
             --notes-file release-notes.md

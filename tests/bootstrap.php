@@ -1266,6 +1266,21 @@ function wp_remote_get( $url, $args = array() ) {
 function wp_remote_post( $url, $args = array() ) {
 	return wp_remote_get( $url, $args );
 }
+$GLOBALS['vfd_test_downloads'] = array(); // url => body that download_url() saves
+/** Like WordPress: the body of the address in a temporary file, or a WP_Error. */
+function download_url( $url, $timeout = 300 ) {
+	if ( ! isset( $GLOBALS['vfd_test_downloads'][ $url ] ) ) {
+		return new WP_Error( 'http_404', 'Not Found' );
+	}
+	$file = sys_get_temp_dir() . '/vfd-download-' . bin2hex( random_bytes( 6 ) ) . '.tmp';
+	file_put_contents( $file, $GLOBALS['vfd_test_downloads'][ $url ] );
+	return $file;
+}
+function wp_delete_file( $file ) {
+	if ( is_file( $file ) ) {
+		unlink( $file );
+	}
+}
 function wp_remote_retrieve_response_code( $response ) {
 	return is_array( $response ) ? ( $response['response']['code'] ?? '' ) : '';
 }

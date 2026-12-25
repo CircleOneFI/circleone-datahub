@@ -675,7 +675,15 @@ git tag v0.2.0
 git push origin main v0.2.0
 ```
 
-Tagi käynnistää julkaisun. Työnkulku tarkistaa, että tagi vastaa kaikkia neljää versionumeroa, ajaa testit, rakentaa zip-paketin (`bin/build-zip.sh`) ja julkaisee sen GitHub-julkaisuna. Asennetut lisäosat löytävät uuden version seuraavassa päivitystarkistuksessa.
+4. Kun Release-työnkulku on valmis, allekirjoita ja julkaise:
+
+```bash
+bin/sign-release.sh v0.2.0
+```
+
+Tagi käynnistää julkaisun. Työnkulku tarkistaa, että tagi vastaa kaikkia neljää versionumeroa, ajaa testit, rakentaa zip-paketin (`bin/build-zip.sh`) ja tekee siitä GitHub-julkaisun luonnoksen. Skripti tarkistaa, että luonnoksen zip sisältää täsmälleen tagin tiedostot, allekirjoittaa sen samalla avaimella, jolla git allekirjoittaa commitit, liittää allekirjoituksen julkaisuun ja julkaisee sen. Asennetut lisäosat löytävät uuden version seuraavassa päivitystarkistuksessa.
+
+Lisäosa asentaa päivityksen vain, jos zipin allekirjoitus on tehty avaimella, jonka julkinen osa on `Vfd_Updater::RELEASE_KEYS`-listassa. Allekirjoitus tarkistetaan ladatusta zipistä ennen asennusta. Pelkkä kirjoitusoikeus repoon ei siis riitä päivityksen julkaisemiseen sivustoille. Julkaisutagin voi luoda vain ylläpitäjä, eikä tagia tai julkaistua julkaisua voi muuttaa jälkikäteen.
 
 Paketti tehdään `git archive` -komennolla, ja siihen tulevat vain lisäosan tiedostot: päätiedosto, `uninstall.php`, `includes/`, `readme.txt` ja `LICENSE`. Kehitystiedostot on merkitty pois tiedostossa `.gitattributes`. Lisäosassa ei ole käännettävää koodia eikä ulkopuolisia kirjastoja.
 
