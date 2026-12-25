@@ -26,6 +26,8 @@ final class Vfd_Editor {
 		add_filter( 'wp_insert_post_data', array( self::class, 'protect_datahub_text' ), 10, 2 );
 		add_filter( 'acf/prepare_field', array( self::class, 'prepare_field' ) );
 		add_filter( 'acf/pre_update_value', array( self::class, 'guard_datahub_value' ), 10, 4 );
+		add_filter( 'add_post_metadata', array( self::class, 'guard_restored_meta' ), 10, 3 );
+		add_filter( 'update_post_metadata', array( self::class, 'guard_restored_meta' ), 10, 3 );
 		add_filter( 'acf/update_value/type=url', array( self::class, 'clean_url_value' ), 10, 3 );
 		add_filter( 'acf/validate_value/type=url', array( self::class, 'validate_url_value' ), 10, 3 );
 		add_action( 'add_meta_boxes_' . Vfd_Store::POST_TYPE, array( self::class, 'add_meta_boxes' ) );
@@ -121,6 +123,33 @@ final class Vfd_Editor {
 		}
 		if ( in_array( $name, Vfd_Fields::DATAHUB_FIELDS, true ) || in_array( $name, array( Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID ), true ) ) {
 			return true; // short-circuit: keep the stored value
+		}
+		return $check;
+	}
+
+	/**
+	 * Restoring an autosave (wp-admin/revision.php) copies its ACF fields onto
+	 * the kohde with update_metadata() (ACF's wp_restore_post_revision), past
+	 * guard_datahub_value(). The autosave holds whatever its user's preview
+	 * save sent, so the copy keeps the rules of a form save: a DataHub-kohde
+	 * keeps its DataHub-kentät, and only a toimittaja changes the identity.
+	 */
+	public static function guard_restored_meta( mixed $check, int $object_id, string $meta_key ): mixed {
+		if ( null !== $check || Vfd_Store::$writing || ! doing_action( 'wp_restore_post_revision' ) || get_post_type( $object_id ) !== Vfd_Store::POST_TYPE ) {
+			return $check;
+		}
+		$name     = ltrim( $meta_key, '_' ); // ACF's reference key of a field is its name with "_"
+		$identity = array( Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID );
+		if ( in_array( $name, $identity, true ) && ! Vfd_Store::may_set_identity( get_current_user_id() ) ) {
+			return false;
+		}
+		if ( ! self::is_datahub( $object_id ) ) {
+			return $check;
+		}
+		foreach ( array_merge( Vfd_Fields::DATAHUB_FIELDS, $identity ) as $field ) {
+			if ( $name === $field || str_starts_with( $name, $field . '_' ) ) { // a repeater row is "<name>_<n>_<sub>"
+				return false;
+			}
 		}
 		return $check;
 	}

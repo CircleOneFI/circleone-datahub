@@ -580,6 +580,61 @@ test(
 );
 
 test(
+	'oikeudet: restoring an autosave keeps the DataHub-kentät and the identity of a DataHub-kohde',
+	function () {
+		sync_setup( sakyla_products() );
+		run_sync();
+		$id     = kohde( SUP, 'fi' )->ID;
+		$before = get_post_meta( $id );
+		$author = log_in( 'author' );
+		written_by( $id, $author );
+		$autosave = wp_insert_post(
+			array(
+				'post_type'   => 'revision',
+				'post_status' => 'inherit',
+				'post_parent' => $id,
+				'post_name'   => "$id-autosave-v1",
+				'post_author' => $author,
+			)
+		);
+		// ACF's restore (acf_revisions::wp_restore_post_revision) copies every field of the
+		// autosave onto the post with update_metadata(), past acf/pre_update_value.
+		$copied = array(
+			'vfd_phone'                  => '+358 40 000 0000',
+			'_vfd_phone'                 => 'field_vfd_phone',
+			'vfd_social_links_0_url'     => 'https://example.com/huijaus',
+			'vfd_social_links'           => 1,
+			Vfd_Fields::SOURCE           => 'datahub',
+			Vfd_Fields::DATAHUB_ID       => '00000000-0000-4000-8000-000000000000',
+			Vfd_Fields::EXTRA_INFO       => '<p>Oma lisätieto</p>',
+			'_' . Vfd_Fields::EXTRA_INFO => Vfd_Fields::key( Vfd_Fields::EXTRA_INFO ),
+		);
+		add_action(
+			'wp_restore_post_revision',
+			static function ( $post_id ) use ( $copied ) {
+				foreach ( $copied as $key => $value ) {
+					update_metadata( 'post', $post_id, $key, $value );
+				}
+			},
+			10
+		);
+		do_action( 'wp_restore_post_revision', $id, $autosave );
+
+		foreach ( array( 'vfd_phone', '_vfd_phone', 'vfd_social_links_0_url', 'vfd_social_links', Vfd_Fields::SOURCE, Vfd_Fields::DATAHUB_ID ) as $key ) {
+			assert_same( $before[ $key ] ?? null, get_post_meta( $id )[ $key ] ?? null, $key );
+		}
+		assert_same( '<p>Oma lisätieto</p>', get_post_meta( $id, Vfd_Fields::EXTRA_INFO, true ), 'a paikallinen kenttä is restored' );
+
+		$manual = manual_kohde( 'Kirkko', 'fi', array( 'vfd_phone' => '040 000 0001' ) );
+		written_by( $manual, $author );
+		do_action( 'wp_restore_post_revision', $manual, $autosave );
+		assert_same( '+358 40 000 0000', get_post_meta( $manual, 'vfd_phone', true ), 'a käsin lisätty kohde gets its own fields back' );
+		assert_same( Vfd_Source::Manual, Vfd_Source::of_post( $manual ), 'only a toimittaja makes it a DataHub-kohde' );
+		assert_same( '', (string) get_post_meta( $manual, Vfd_Fields::DATAHUB_ID, true ), 'only a toimittaja gives the DataHub-id' );
+	}
+);
+
+test(
 	'Käännä uudelleen: the former owner of a version cannot translate another user\'s unpublished source into it',
 	function () {
 		sync_setup( array() );

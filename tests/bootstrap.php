@@ -763,11 +763,30 @@ function get_post_meta( $id, $key = '', $single = false ) {
 	return $v === null ? ( $single ? '' : array() ) : ( $single ? $v : array( $v ) );
 }
 function update_post_meta( $id, $key, $value ) {
+	return update_metadata( 'post', $id, $key, $value );
+}
+function add_post_meta( $id, $key, $value, $unique = false ) {
+	return add_metadata( 'post', $id, $key, $value, $unique );
+}
+/** Like WordPress: update_{$type}_metadata may answer instead of the database, and a new key is added. The stub stores values as given. */
+function update_metadata( $type, $id, $key, $value, $prev_value = '' ) {
+	$check = apply_filters( "update_{$type}_metadata", null, (int) $id, $key, $value, $prev_value );
+	if ( null !== $check ) {
+		return (bool) $check;
+	}
+	if ( ! metadata_exists( $type, $id, $key ) ) {
+		return add_metadata( $type, $id, $key, $value );
+	}
 	$GLOBALS['wpt']['meta'][ (int) $id ][ $key ] = $value;
 	return true;
 }
-function add_post_meta( $id, $key, $value, $unique = false ) {
-	return update_post_meta( $id, $key, $value );
+function add_metadata( $type, $id, $key, $value, $unique = false ) {
+	$check = apply_filters( "add_{$type}_metadata", null, (int) $id, $key, $value, $unique );
+	if ( null !== $check ) {
+		return $check;
+	}
+	$GLOBALS['wpt']['meta'][ (int) $id ][ $key ] = $value;
+	return true;
 }
 function delete_post_meta( $id, $key, $value = '' ) {
 	unset( $GLOBALS['wpt']['meta'][ (int) $id ][ $key ] );
