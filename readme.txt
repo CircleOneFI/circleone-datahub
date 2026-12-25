@@ -4,7 +4,7 @@ Tags: visit finland, datahub, matkailu, kohteet
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.7.7
+Stable tag: 0.7.8
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,11 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 Lisäosa ei ole Visit Finlandin eikä Business Finlandin virallinen tuote.
 
 == Changelog ==
+
+= 0.7.8 =
+* Restoring an autosave no longer changes the DataHub fields of a DataHub-kohde, nor the source or DataHub-id of any kohde unless a toimittaja restores it: the restore copied the fields past the editor's checks.
+* Control characters (ESC, U+009B and others) are removed from DataHub names, texts and descriptions, and from every table and warning wp vfd prints, so a name cannot clear or rewrite the operator's terminal. Every DataHub-kohde is rewritten once in the next sync.
+* The matkailusivu of another language is taken only when an administrator saves the settings, never from a Polylang link at the first lookup. The settings page shows what the next save takes. After adding a translation of the matkailusivu, save the settings once.
 
 = 0.7.7 =
 * A password protected käsin lisätty kohde gets no machine translated versions: a new version is public and has no password.
