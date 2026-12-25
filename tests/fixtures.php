@@ -146,6 +146,41 @@ function library(): array {
 	);
 }
 
+/** A page of the site in one language. */
+function a_page( string $title, string $lang = 'fi', string $status = 'publish' ): int {
+	$id = wp_insert_post(
+		array(
+			'post_type'   => 'page',
+			'post_status' => $status,
+			'post_title'  => $title,
+		)
+	);
+	pll_set_post_language( $id, $lang );
+	return $id;
+}
+
+/**
+ * A published page with a language version per title, linked with Polylang.
+ *
+ * @param array<string, string> $titles lang => title
+ * @return array<string, int> lang => page id
+ */
+function page_versions( array $titles ): array {
+	$pages = array();
+	foreach ( $titles as $lang => $title ) {
+		$pages[ $lang ] = a_page( $title, $lang );
+	}
+	pll_save_post_translations( $pages );
+	return $pages;
+}
+
+/** What a column of the list of kohteet prints for a kohde. */
+function column_of( string $column, WP_Post|int $post ): string {
+	ob_start();
+	Vfd_Editor::column_value( $column, is_object( $post ) ? $post->ID : $post );
+	return (string) ob_get_clean();
+}
+
 /** Kulttuuri ja vapaa-aika > Matkailu in fi, en and uk, set as the matkailusivu. */
 function travel_pages(): array {
 	$pages = array();
@@ -181,7 +216,6 @@ function travel_pages(): array {
 	pll_save_post_translations( array_map( static fn( $p ) => $p['travel'], $pages ) );
 	Vfd_Settings::update( array( 'travel_page' => $pages['fi']['travel'] ) );
 	Vfd_Travel_Page::repin(); // as the settings form does
-	Vfd_Travel_Page::refresh_paths();
 	return $pages;
 }
 
@@ -251,24 +285,4 @@ function editor_saves( int $post_id, array $fields = array(), array $post = arra
 	do_action( 'save_post_' . get_post_type( $post_id ), $post_id, get_post( $post_id ), true );
 	do_action( 'save_post', $post_id, get_post( $post_id ), true );
 	remove_action( 'save_post', $acf_form, 10 );
-}
-
-/** The Markdown CircleOne Markdown-vastaukset would serve for a kohde: its own Markdown through the output filter. */
-function markdown_of( WP_Post|int $post, string $markdown = "# Otsikko\n\nKuvaus\n" ): string {
-	// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hook belongs to CircleOne Markdown-vastaukset, which names it with a slash
-	return (string) apply_filters( 'accept_markdown/output', $markdown, get_post( $post ) );
-}
-
-/** @return string[] The list items under a heading of the Markdown, without the list marker. */
-function markdown_section( string $markdown, string $heading ): array {
-	$items = array();
-	$found = false;
-	foreach ( explode( "\n", $markdown ) as $line ) {
-		if ( preg_match( '/^#{1,6} (.*)$/', $line, $m ) ) {
-			$found = $m[1] === $heading;
-		} elseif ( $found && str_starts_with( $line, '- ' ) ) {
-			$items[] = substr( $line, 2 );
-		}
-	}
-	return $items;
 }

@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       CircleOne DataHub-matkailukohteet
  * Plugin URI:        https://github.com/CircleOneFI/circleone-datahub
- * Description:       Tuo kunnan matkailukohteet Visit Finland DataHubista sivustolle, sallii käsin lisätyt kohteet ja näyttää kohteet matkailusivun alasivuina.
+ * Description:       Tuo kunnan matkailukohteet Visit Finland DataHubista sivustolle matkailusivun kohdekorteiksi ja sallii käsin lisätyt kohteet.
  * Version:           0.8.2
  * Requires at least: 7.2
  * Requires PHP:      8.4
@@ -52,12 +52,12 @@ require_once VFD_DIR . '/includes/enum-vfd-sync-mode.php';
 require_once VFD_DIR . '/includes/enum-vfd-sync-step.php';
 require_once VFD_DIR . '/includes/class-vfd-sync.php';
 require_once VFD_DIR . '/includes/class-vfd-travel-page.php';
-require_once VFD_DIR . '/includes/class-vfd-tree.php';
+require_once VFD_DIR . '/includes/class-vfd-page.php';
+require_once VFD_DIR . '/includes/class-vfd-upgrade.php';
 require_once VFD_DIR . '/includes/class-vfd-editor.php';
 require_once VFD_DIR . '/includes/class-vfd-admin.php';
 require_once VFD_DIR . '/includes/functions.php';
 require_once VFD_DIR . '/includes/class-vfd-updater.php';
-require_once VFD_DIR . '/includes/class-vfd-markdown.php';
 
 // Updates come from the releases of the public GitHub repository, without a token.
 ( new Vfd_Updater( __FILE__, 'CircleOneFI/circleone-datahub' ) )->register();
@@ -79,15 +79,15 @@ function vfd_boot(): void {
 
 	add_action( 'init', array( 'Vfd_Store', 'register' ) );
 	add_action( 'init', array( 'Vfd_Sync', 'register_hooks' ) );
-	add_action( 'init', array( 'Vfd_Travel_Page', 'register' ), 20 );
+	add_action( 'init', array( 'Vfd_Upgrade', 'run' ), 20 ); // after the post type is registered
 	add_action( 'acf/include_fields', array( 'Vfd_Fields', 'register' ) );
 	add_filter( 'pll_get_post_types', array( 'Vfd_Store', 'polylang_post_types' ), 10, 2 );
 	add_filter( 'pll_get_taxonomies', array( 'Vfd_Store', 'polylang_taxonomies' ), 10, 2 );
-	Vfd_Tree::register();
+	Vfd_Travel_Page::register();
+	Vfd_Page::register();
 	Vfd_Translations::register();
 	Vfd_Lang::register();
 	Vfd_Images::register();
-	Vfd_Markdown::register();
 	Vfd_Editor::register();
 	Vfd_Admin::register();
 
@@ -103,14 +103,10 @@ function vfd_activate(): void {
 		return;
 	}
 	Vfd_Sync::activate();
-	Vfd_Store::register();
-	Vfd_Travel_Page::refresh_paths();
-	flush_rewrite_rules( false );
 }
 register_activation_hook( __FILE__, 'vfd_activate' );
 
 function vfd_deactivate(): void {
 	Vfd_Sync::deactivate();
-	flush_rewrite_rules( false );
 }
 register_deactivation_hook( __FILE__, 'vfd_deactivate' );

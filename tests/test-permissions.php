@@ -51,6 +51,22 @@ test(
 );
 
 test(
+	'oikeudet: choosing the page of a kohde reaches only the versions the user may edit',
+	function () {
+		sync_setup( array() );
+		[$fi, $en] = two_versions();
+		$page      = a_page( 'Melonta' );
+		$user      = log_in( 'contributor' );
+		written_by( $en, $user, 'draft' );
+
+		editor_saves( $en, array( Vfd_Fields::PAGE => $page ) );
+
+		assert_same( $page, field( $en, Vfd_Fields::PAGE ) );
+		assert_same( null, field( $fi, Vfd_Fields::PAGE ), 'the published Finnish version of another user' );
+	}
+);
+
+test(
 	'oikeudet: a toimittaja who may edit every version still changes them all',
 	function () {
 		sync_setup( array() );

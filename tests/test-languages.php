@@ -183,17 +183,15 @@ test(
 );
 
 test(
-	'konekäännös: readers see a notice that can be filtered away',
+	'konekäännös: the meta tells a machine translated version, and nothing is added to its content',
 	function () {
 		sync_setup( array( fixture( METSO ) ) );
+		Vfd_Translations::register();
 		run_sync();
+		assert_same( '1', (string) get_post_meta( kohde( METSO, 'uk' )->ID, Vfd_Store::META_MACHINE_TRANSLATED, true ) );
+		assert_same( '', (string) get_post_meta( kohde( METSO, 'en' )->ID, Vfd_Store::META_MACHINE_TRANSLATED, true ), 'DataHub text' );
 		$GLOBALS['wpt']['queried'] = kohde( METSO, 'uk' )->ID;
-		assert_contains( 'vfd-machine-translated', Vfd_Translations::prepend_notice( '<p>x</p>' ) );
-		$GLOBALS['wpt']['queried'] = kohde( METSO, 'en' )->ID;
-		assert_same( '<p>x</p>', Vfd_Translations::prepend_notice( '<p>x</p>' ), 'DataHub text has no notice' );
-		$GLOBALS['wpt']['queried'] = kohde( METSO, 'uk' )->ID;
-		add_filter( 'vfd_machine_translation_notice', static fn() => '' );
-		assert_same( '<p>x</p>', Vfd_Translations::prepend_notice( '<p>x</p>' ) );
+		assert_same( '<p>x</p>', apply_filters( 'the_content', '<p>x</p>' ), 'the theme shows the notice once above the list' );
 	}
 );
 

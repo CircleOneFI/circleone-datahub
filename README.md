@@ -1,8 +1,8 @@
 # CircleOne DataHub-matkailukohteet
 
-WordPress-lisäosa, joka tuo yhden kunnan matkailukohteet Visit Finland DataHubista kunnan sivustolle. Jokainen kohde saa oman sivunsa matkailusivun alle, ja kohteet näkyvät osionavigaatiossa ja murupolussa matkailusivun alasivuina. Toimittaja voi lisätä käsin kohteet, joita DataHubissa ei ole. Kohteet näytetään suomeksi, englanniksi ja ukrainaksi: puuttuvat kieliversiot konekäännetään Polylang Pron DeepL-palvelulla.
+WordPress-lisäosa, joka tuo yhden kunnan matkailukohteet Visit Finland DataHubista kunnan sivustolle. Kohteet näytetään kohdekortteina matkailusivulla. Kohteella ei ole omaa sivua, mutta toimittaja voi liittää siihen tavallisen sivun. Toimittaja voi myös lisätä käsin kohteet, joita DataHubissa ei ole. Kohteet näytetään suomeksi, englanniksi ja ukrainaksi: puuttuvat kieliversiot konekäännetään Polylang Pron DeepL-palvelulla.
 
-Lisäosa on kehitetty Säkylän kunnalle (kuntakoodi 783) ja on yleiskäyttöinen: kunta valitaan asetuksista. Lisäosa ei tee lohkoja. Matkailusivu, suodatus ja kohdesivun ulkoasu rakennetaan Gutenbergillä tai GenerateBlocksilla kohteen kentistä.
+Lisäosa on kehitetty Säkylän kunnalle (kuntakoodi 783) ja on yleiskäyttöinen: kunta valitaan asetuksista. Lisäosa ei tee lohkoja. Matkailusivu, kohdekortit ja suodatus rakennetaan Gutenbergillä tai GenerateBlocksilla kohteen kentistä.
 
 ## Sisällys
 
@@ -14,7 +14,7 @@ Lisäosa on kehitetty Säkylän kunnalle (kuntakoodi 783) ja on yleiskäyttöine
 - [Oikeudet](#oikeudet)
 - [Synkronointi](#synkronointi)
 - [Kielet ja konekäännös](#kielet-ja-konekäännös)
-- [Matkailusivu, URL:t ja sivupuu](#matkailusivu-urlt-ja-sivupuu)
+- [Matkailusivu ja kohteen osoite](#matkailusivu-ja-kohteen-osoite)
 - [Ylläpito ja valvonta](#ylläpito-ja-valvonta)
 - [Viite](#viite)
 - [Kehitys](#kehitys)
@@ -37,8 +37,7 @@ flowchart LR
         Store[("Kohteet<br>vfd_product<br>ACF-kentät")]
         Media[("Mediakirjasto")]
         Tr["Konekäännös"]
-        Tree["Sivupuu<br>get_pages"]
-        Pages["Matkailusivu ja kohdesivut<br>Gutenberg / GenerateBlocks"]
+        Pages["Matkailusivun kohdekortit<br>Gutenberg / GenerateBlocks"]
         Editor["Toimittaja<br>käsin lisätyt kohteet,<br>kategoriat, piilotus"]
     end
 
@@ -49,7 +48,6 @@ flowchart LR
     Sync --> Tr --> DeepL
     Tr --> Store
     Editor --> Store
-    Store --> Tree --> Pages
     Store --> Pages
 ```
 
@@ -57,14 +55,16 @@ Keskeiset käsitteet (tarkemmin [GLOSSARY.md](GLOSSARY.md), päätökset [docs/a
 
 | Termi | DataHubin nimi | Merkitys |
 |---|---|---|
-| Kohde | `Product` | Majoitus, nähtävyys, elämys, ravintola tai muu kokonaisuus, joka näytetään omana sivunaan |
+| Kohde | `Product` | Majoitus, nähtävyys, elämys, ravintola tai muu kokonaisuus, joka näytetään kohdekorttina matkailusivulla |
 | DataHub-kohde | | Kohde, jonka tiedot tulevat DataHubista ja päivittyvät synkronoinnissa |
 | Käsin lisätty kohde | | Kohde, jota ei ole DataHubissa ja jonka toimittaja ylläpitää sivustolla |
 | Kohdetyyppi | `type` | DataHubin luokitus: accommodation, attraction, experience, restaurant, shop, rental_service, venue, transportation. Tapahtumia (`event`) ei tuoda. |
 | DataHub-kenttä | | DataHubista tuleva tieto, jota ei muokata sivustolla |
-| Paikallinen kenttä | | Sivuston oma tieto, johon synkronointi ei koske: kategoriat, lisätietoa, piilotus (DataHub-kohteen lisätietoa konekäännetään suomesta muihin kieliversioihin) |
+| Paikallinen kenttä | | Sivuston oma tieto, johon synkronointi ei koske: kategoriat, lisätietoa, kohteen sivu, piilotus (DataHub-kohteen lisätietoa konekäännetään suomesta muihin kieliversioihin) |
 | Kategoria | | Sivuston oma luokittelu matkailusivun suodatusta varten |
-| Matkailusivu | | Sivu, jonka alasivuina kohteet näkyvät. Jokaisella kielellä oma. |
+| Matkailusivu | | Sivu, jolla kohteet listataan kohdekortteina. Jokaisella kielellä oma. |
+| Kohdekortti | | Kohteen esitys matkailusivulla. Linkki kohteeseen, jolla ei ole kohteen sivua, vie sen korttiin. |
+| Kohteen sivu | | Tavallinen sivu, jonka toimittaja liittää kohteeseen. Useimmilla kohteilla sitä ei ole. |
 | Täysi synkronointi | | Hakee kaikki kohteet ja tunnistaa poistuneet |
 | Muutossynkronointi | | Hakee vain edellisen onnistuneen ajon jälkeen muuttuneet |
 
@@ -78,7 +78,7 @@ Keskeiset käsitteet (tarkemmin [GLOSSARY.md](GLOSSARY.md), päätökset [docs/a
 | Polylang Pro | Valinnainen. Ilman sitä lisäosa toimii yhdellä kielellä eikä käännä mitään. Konekäännös vaatii Polylang Pron konekäännöspalvelun (DeepL-avain). |
 | DataHub-avain | Business Finlandin DataHub-tilauksen avain |
 | WP-Cron | Ajastettu synkronointi käyttää WP-Cronia. Tuotannossa kannattaa ajaa cron palvelimen ajastuksesta. |
-| Teema | Kohdesivun ja navigaation rakentaminen editorissa vaatii teeman, jonka pohjia voi muokata lohkoilla (blokkiteema tai esimerkiksi GeneratePressin Elements). |
+| Teema | Teema rakentaa matkailusivun kohdekortit. Lisäosa antaa kentät, linkit ja kortin ankkurin. |
 
 ## Käyttöönotto
 
@@ -118,8 +118,7 @@ wp plugin delete wp-visitfinland-datahub
 | Älä tuo | Tuote-id:t, joita ei koskaan tuoda. Jo tuotu kohde piilotetaan kuin poistunut kohde. |
 | Automaattinen synkronointi | Muutossynkronointi kahdesti päivässä ja täysi synkronointi viikoittain |
 | Ilmoitukset | Sähköposti epäonnistumisesta ja toipumisesta. Tyhjä = sivuston ylläpitäjän osoite. |
-| Matkailusivu | Oletuskielen sivu, jonka alle kohteet tulevat. Muilla kielillä käytetään sen Polylang-käännöstä, joka otetaan käyttöön asetusten tallennuksessa. |
-| Sivupuu | Näytä kohteet matkailusivun alasivuina sivulistoissa. Oletuksena päällä. |
+| Matkailusivu | Oletuskielen sivu, jolla kohteet listataan. Linkki kohteeseen, jolla ei ole omaa sivua, vie sen korttiin tällä sivulla. Muilla kielillä käytetään sivun Polylang-käännöstä, joka otetaan käyttöön asetusten tallennuksessa. |
 | Konekäännös | Käännä puuttuvat kieliversiot Polylang Pron konekäännöksellä |
 | Kohteen nimi | Käännä myös kohteen nimi. Oletuksena pois päältä: konekäännetty kieliversio saa lähdekielen nimen sellaisenaan. |
 | Merkkibudjetti | DeepL-merkkien enimmäismäärä yhtä synkronointia kohden. Oletus 50 000, 0 = rajaton. |
@@ -150,62 +149,44 @@ Uusi DataHub-kohde julkaistaan heti ja liitetään kategorioihin DataHub-tagiens
 
 ### Kentät
 
-Jokaisen kohteen tiedot ovat ACF-kentissä, joiden nimet ovat postauksen metakenttiä. GenerateBlocksin dynaamiset tagit, ACF:n omat lohkot ja Query Loop lukevat ne suoraan. Sama kenttäjoukko on käytössä sekä DataHub-kohteilla että käsin lisätyillä kohteilla, joten yksi kohdesivupohja riittää. Kaikki kentät ovat [Viite](#acf-kentät)-osiossa.
+Jokaisen kohteen tiedot ovat ACF-kentissä, joiden nimet ovat postauksen metakenttiä. GenerateBlocksin dynaamiset tagit, ACF:n omat lohkot ja Query Loop lukevat ne suoraan. Sama kenttäjoukko on käytössä sekä DataHub-kohteilla että käsin lisätyillä kohteilla, joten yksi korttipohja riittää. Kaikki kentät ovat [Viite](#acf-kentät)-osiossa.
 
 Nimi on otsikko, kuvaus on sisältö (kappalelohkoina), pääkuva on artikkelikuva ja muut kuvat ovat kentässä `vfd_gallery`.
 
-### Matkailusivu
+### Matkailusivu ja kohdekortit
 
 Matkailusivu on tavallinen sivu. Kohdelistaus tehdään Query Loopilla (tai GenerateBlocksin Query-lohkolla), jonka sisältötyyppi on **Kohteet** (`vfd_product`). Kategoriasuodatus käyttää taksonomiaa `vfd_category`. Lähteen mukaan voi suodattaa metakentällä `vfd_source` (`datahub` tai `manual`), esimerkiksi Visit Finlandin kohteiden merkintää varten.
 
-Kohteilla ja kategorioilla ei ole omia arkistosivuja.
-
-### Kohdesivu
-
-Kohdesivun pohja tehdään teeman pohjaeditorissa (esimerkiksi `single-vfd_product`) tai GeneratePressin Elementillä. Näytä vain kohdetyypille olennaiset tiedot kentän `vfd_product_type` perusteella: esimerkiksi kesto ja ryhmäkoko ovat elämyksillä, mutta majoituksilla ne ovat tyhjiä.
-
-Konekäännetyn kieliversion sisällön alussa näkyy merkintä "Tämä teksti on konekäännetty." (luokka `vfd-machine-translated`). Sen voi muuttaa tai piilottaa suodattimella:
+Jokainen kohde on listassa yksi kohdekortti. Näytä kortissa vain kohdetyypille olennaiset tiedot kentän `vfd_product_type` perusteella: esimerkiksi kesto ja ryhmäkoko ovat elämyksillä, mutta majoituksilla ne ovat tyhjiä. Teema tekee kortissa kaksi asiaa lisäosan funktioilla:
 
 ```php
-add_filter( 'vfd_machine_translation_notice', '__return_empty_string' );
+// Kortin id. Linkki kohteeseen, jolla ei ole omaa sivua, päättyy samaan arvoon.
+printf( '<article id="%s">', esc_attr( vfd_product_anchor( $kohde_id ) ) );
+
+// Nimi on linkki vain, kun kohteella on julkaistu sivu tällä kielellä.
+$sivu = Vfd_Page::of( $kohde_id );
+echo $sivu
+	? sprintf( '<a href="%s">%s</a>', esc_url( get_permalink( $sivu ) ), esc_html( get_the_title( $kohde_id ) ) )
+	: esc_html( get_the_title( $kohde_id ) );
 ```
 
-Metakenttä `vfd_machine_translated` (`1`) kertoo pohjalle, että teksti on konekäännetty.
+Metakenttä `vfd_machine_translated` (`1`) kertoo, että kieliversion teksti on konekäännetty. Lisäosa ei lisää merkintää sisältöön, joten teema näyttää sen itse, esimerkiksi kerran listauksen yläpuolella.
 
-### Kohde Markdownina
+Sisältötyyppi on julkinen ja katseltava, koska GenerateBlocksin hakulohko tarjoaa vain katseltavat sisältötyypit ja sen dynaamiset tagit lukevat vain niiden metaa. Kohteilla ja kategorioilla ei silti ole omia sivuja eikä arkistosivuja (ks. [Matkailusivu ja kohteen osoite](#matkailusivu-ja-kohteen-osoite)).
 
-Kun [CircleOne Markdown-vastaukset](https://github.com/CircleOneFI/circleone-accept-markdown) on käytössä, julkaistu kohde palautetaan Markdownina pyynnölle, jonka `Accept`-otsake suosii muotoa `text/markdown`. Tekoälyagentti saa näin kohteen tiedot ilman sivun HTML-rakennetta.
+### Kohteen sivu
 
-Markdownissa on kohteen nimi ja kuvaus. Niiden jälkeen tulevat kentät osioina. Lisäosa lisää ne itse, koska teema tulostaa kentät sisältöalueen ulkopuolelle eikä Markdown-lisäosa näe niitä.
+Toimittaja voi liittää kohteeseen tavallisen sivun kohteen muokkausnäkymän sivupalkin kentällä **Kohteen sivu**. Sivun sisältö, paikka sivupuussa ja käännökset tehdään kuten minkä tahansa sivun. Samalle sivulle voi osoittaa usea kohde.
 
-| Osio | Sisältö |
-|---|---|
-| Lisätietoa | Kentän `vfd_extra_info` teksti kappaleineen, luetteloineen ja linkkeineen |
-| Tiedot | Kohdetyyppi, kategoriat, hinnat, kesto, ryhmäkoko, saatavuus kuukausina, palvelukielet, esteettömyys, sertifikaatit |
-| Aukioloajat | Viikonpäivät, joilla on sama aukiolo, yhdistetään: ”maanantai–perjantai: 09:00–17:00”. Poikkeusaukiolot ovat omana alaosionaan. |
-| Yhteystiedot | Yritys, puhelin, sähköposti, osoite, koordinaatit |
-| Linkit | Verkkosivu, verkkokauppa tai varaus, yrityksen verkkosivu, some-linkit, videot, lisälinkit |
+Valinta koskee kaikkia kieliversioita. Kullakin kielellä käytetään sivun julkaistua käännöstä, joten kohteella on sivu englanniksi vain, jos sivusta on julkaistu englanninkielinen käännös. Muilla kielillä kohde on kortti ilman linkkiä. Kohdelistan sarake **Sivu** näyttää jokaisen kieliversion sivun.
 
-Tyhjä kenttä ja tyhjä osio jäävät pois. Otsikot ja nimikkeet ovat kohteen kielellä: suomeksi, englanniksi tai ukrainaksi, muilla kielillä englanniksi. Päivämäärät ovat muodossa `2026-12-24` ja kellonajat muodossa `09:00`. Galleria, DataHubin tagit ja sertifikaattien kuvaukset eivät ole mukana.
+### Kohteet Markdownina
 
-Kenttien arvot kirjoitetaan aina tekstinä. Markdownin ja HTML:n erikoismerkit suojataan, ja osoitteesta tulee linkki vain, kun se on http- tai https-osoite.
+Kohteella ei ole omaa osoitetta, joten sillä ei ole omaa Markdown-vastausta. Kortit ovat matkailusivun sisällössä, ja [CircleOne Markdown-vastaukset](https://github.com/CircleOneFI/circleone-accept-markdown) palauttaa ne matkailusivun Markdownissa ilman lisäosan koodia.
 
-Kentät saa pois Markdownista tai koko Markdown-tuen pois kohteilta. Käytä riviä, jonka tarvitset:
+### Oma kohdelista
 
-```php
-add_action(
-	'init',
-	function () {
-		remove_filter( 'accept_markdown/output', array( 'Vfd_Markdown', 'append_fields' ) ); // vain nimi ja kuvaus
-		remove_post_type_support( 'vfd_product', 'accept-markdown' );                        // ei Markdownia kohteille
-	},
-	20
-);
-```
-
-### Navigaatio ja murupolku
-
-Page List -lohko, `wp_list_pages()` ja esivanhempia seuraavat murupolut näyttävät kohteet matkailusivun alasivuina ilman lisätyötä. Avoinna oleva kohde saa luokan `current_page_item` tai `current-menu-item` ja `aria-current="page"`. Omaa navigaatiolohkoa varten:
+Kohteet eivät ole sivupuussa, joten Page List -lohko ja `wp_list_pages()` eivät näytä niitä. Omaa listaa varten `vfd_get_travel_products()` palauttaa kielen julkaistut, piilottamattomat kohteet aakkosjärjestyksessä:
 
 ```php
 foreach ( vfd_get_travel_products() as $kohde ) {
@@ -221,6 +202,7 @@ DataHub-kohteen tiedot tulevat aina DataHubista: yritykset ylläpitävät ne its
 
 - **Kategoriat**: synkronointi asettaa ne uudelle DataHub-kohteelle kerran, ei sen jälkeen.
 - **Lisätietoa**: sivuston oma lisäteksti.
+- **Kohteen sivu**: tavallinen sivu, jolle linkit kohteeseen vievät.
 - **Piilota sivustolta**: asiaton tai keskeneräinen kohde piilotetaan, kunnes se on korjattu DataHubissa.
 
 DataHubin raakadata tallennetaan lisäksi kokonaisena piilotettuun metakenttään `_vfd_raw_data`.
@@ -238,13 +220,13 @@ Piilotetun metakentän `_vfd_raw_data` raakadata on poikkeus: se säilytetään 
 
 ### Käsin lisätyt kohteet
 
-Toimittaja lisää kohteen kohdassa **Matkailukohteet > Lisää kohde** samoilla oikeuksilla kuin artikkelin. Kaikki kentät ovat muokattavia, ja lisäksi on vapaita lisälinkkejä (otsikko ja URL). Uusi kohde merkitään käsin lisätyksi, ja se sijoitetaan matkailusivun alle tallennettaessa.
+Toimittaja lisää kohteen kohdassa **Matkailukohteet > Lisää kohde** samoilla oikeuksilla kuin artikkelin. Kaikki kentät ovat muokattavia, ja lisäksi on vapaita lisälinkkejä (otsikko ja URL). Uusi kohde merkitään käsin lisätyksi.
 
-Kun yritys lisää kohteen myöhemmin DataHubiin, toimittaja liittää DataHubin tuote-id:n kohteen kenttään **DataHub-id**. Muille käyttäjille kenttä on vain luku (ks. [Oikeudet](#oikeudet)). Seuraava synkronointi tekee kohteesta DataHub-kohteen: DataHub-kentät ylikirjoitetaan, mutta kategoriat, lisätietoa ja piilotus säilyvät, eikä sivustolle synny kaksoiskappaletta. Kaksoiskappaleita ei tunnisteta automaattisesti nimen tai osoitteen perusteella.
+Kun yritys lisää kohteen myöhemmin DataHubiin, toimittaja liittää DataHubin tuote-id:n kohteen kenttään **DataHub-id**. Muille käyttäjille kenttä on vain luku (ks. [Oikeudet](#oikeudet)). Seuraava synkronointi tekee kohteesta DataHub-kohteen: DataHub-kentät ylikirjoitetaan, mutta kategoriat, lisätietoa, kohteen sivu ja piilotus säilyvät, eikä sivustolle synny kaksoiskappaletta. Kaksoiskappaleita ei tunnisteta automaattisesti nimen tai osoitteen perusteella.
 
 ### Oikeudet ja kieliversiot
 
-Tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin, mutta vain niihin, joita käyttäjä saa muokata. Kaikki oikeussäännöt ovat osiossa [Oikeudet](#oikeudet).
+Tallennus vie piilotuksen, kohteen sivun, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin, mutta vain niihin, joita käyttäjä saa muokata. Kaikki oikeussäännöt ovat osiossa [Oikeudet](#oikeudet).
 
 ### Poistuneet, piilotetut ja roskakorissa olevat kohteet
 
@@ -310,7 +292,7 @@ Kohteet noudattavat WordPressin artikkelioikeuksia: jos käyttäjä saa muokata 
 | Asetukset, synkronoinnin käynnistys ja peruminen, älä tuo -lista | Ylläpitäjä (`manage_options`) |
 | Käsin lisätyn kohteen luonti ja muokkaus | Kuten artikkelissa: avustaja omia luonnoksiaan, kirjoittaja omia kohteitaan, toimittaja kaikkia |
 | Kohteen julkaisu ja piilotuksen poisto julkaistuksi | Julkaisuoikeuden haltija. Muilla piilotuksen poisto jättää kohteen odottamaan tarkistusta. |
-| DataHub-kohteen paikalliset kentät (kategoriat, lisätietoa, piilotus) | Toimittaja: DataHub-kohteella ei ole kirjoittajaa, joten muokkaus vaatii oikeuden muiden artikkeleihin |
+| DataHub-kohteen paikalliset kentät (kategoriat, lisätietoa, kohteen sivu, piilotus) | Toimittaja: DataHub-kohteella ei ole kirjoittajaa, joten muokkaus vaatii oikeuden muiden artikkeleihin |
 | DataHub-kohteen nimi, kuvaus ja DataHub-kentät | Ei kukaan adminissa: synkronointi kirjoittaa ne, ja virheet korjataan DataHubissa |
 | Kentät **DataHub-id** ja **Lähde** | Toimittaja ja sivusto itse |
 | **Käännä uudelleen** | Käyttäjä, joka saa muokata kyseistä kieliversiota, vain käsin lisätyille kohteille ja vain konekäännösoikeudella (ks. alla) |
@@ -321,7 +303,7 @@ DataHub-id ja lähde ratkaisevat, mihin DataHubin tuotteeseen synkronointi kohte
 
 ### Kieliversiot
 
-Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjä saa muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna.
+Kohteen kieliversiot ovat yksi kohde, joten tallennus vie piilotuksen, kohteen sivun, kategoriat ja käsin lisätyn kohteen yhteiset kentät muihin kieliversioihin. Tallennus muuttaa kuitenkin vain niitä versioita, joita käyttäjä saa muokata. Esimerkiksi avustaja voi piilottaa oman luonnoksensa, mutta toisen käyttäjän julkaisema kieliversio pysyy julkaistuna.
 
 Tallennus koskee vain kohteen omia kieliversioita. DataHub-kohteessa ne ovat synkronoinnin luomat versiot. Käsin lisätyssä kohteessa omia ovat saman kirjoittajan versiot, lähdeversio ja siitä konekäännetyt versiot. Avustaja voi Polylangissa linkittää oman kohteensa toisen kohteen kieliversioksi, mutta kun toimittaja tallentaa tai julkaisee avustajan kohteen, tallennus ei kopioi mitään siihen vieraaseen versioon, ei myöskään DataHub-id:tä. Toisen käyttäjän käsin tekemä kieliversio jää siksi tallennuksen ulkopuolelle, ja toimittaja päivittää sen itse. Kun ajastettu kieliversio julkaistaan, lisäosa toimii version kirjoittajan oikeuksin. Synkronointi luo puuttuvia kieliversioita vain julkaistulle, piilottamattomalle kohteelle, jolla ei ole salasanaa, ja tarkistaa tämän uudelleen ennen käännöstä ja juuri ennen version luontia. Synkronoinnin aikana roskakoriin siirretty kohde ei siksi saa uusia versioita, eikä salasanalla suojatun kohteen teksti päädy salasanattomaan kieliversioon.
 
@@ -350,10 +332,11 @@ Synkronointi ja käsin lisätyn kohteen julkaisu konekääntävät puuttuvat kie
 - Kohteen kentät muokataan ACF-lomakkeella. WordPressin oma Mukautetut kentät -laatikko ei kirjoita kohteen `vfd_`-kenttiin kenellekään, ei myöskään kohteen revision tai automaattisen tallennuksen kautta. ACF Pro 6.8.11 ja uudemmat estävät saman ACF-kentille, mutta lisäosan este ei riipu ACF:n versiosta.
 - Automaattisen tallennuksen palautus (wp-admin/revision.php) ei muuta DataHub-kohteen DataHub-kenttiä. Muuten kuin toimittajan palauttamana se ei muuta minkään kohteen DataHub-id:tä eikä lähdettä. Palautus kopioi kentät ohi ACF-lomakkeen tarkistusten, joten lisäosa tarkistaa kopion erikseen.
 - Osoitekenttiin tallentuu vain http- tai https-osoite, kirjoittipa sen toimittaja, synkronointi tai jokin muu ACF-tallennus. Sama koskee toistuvien rivien osoitteita, kuten lisälinkkejä ja somelinkkejä. Lomake kertoo, miksi esimerkiksi `javascript:`-alkuinen osoite ei kelpaa.
+- Kenttään Kohteen sivu tallentuu vain sivun tunniste. Linkki syntyy vain, kun sivu on julkaistu.
 
 ### Julkinen näkyvyys
 
-Kohteen Markdown-versio sisältää kentät vain, kun kohde on julkaistu, sillä ei ole salasanaa eikä se ole piilotettu. Sivupuuhun lisätään vain julkaistut, piilottamattomat kohteet, eikä adminissa tai REST-pyynnöissä lisätä mitään.
+Vain julkaistulla kohteella on julkinen osoite: linkki vie kohteen sivulle tai korttiin, ja pyyntö kohteen omaan osoitteeseen ohjataan samaan paikkaan. Muussa tilassa olevan kohteen näkee vain käyttäjä, joka saa lukea sen, kuten WordPressissä muutenkin. Kohteet eivät ole sivukartassa.
 
 ### Sivusto, cron ja WP-CLI
 
@@ -451,19 +434,21 @@ wp vfd translate --dry-run
 
 Säkylän kuudesta kohteesta ensimmäinen käännös maksoi 3219 merkkiä. Sen jälkeen käännetään vain muuttuneet tekstit.
 
-## Matkailusivu, URL:t ja sivupuu
+## Matkailusivu ja kohteen osoite
 
-Kohteet ovat oman sisältötyyppinsä postauksia, mutta ne näytetään matkailusivun alasivuina (ADR-0003):
+Kohteella ei ole omaa julkista sivua (ADR-0005). Jokainen linkki kohteeseen, eli kaikki mitä `get_permalink()` palauttaa sivuston haulle, teeman lohkolle tai valikolle, vie johonkin näistä:
 
-- Kohteen `post_parent` on saman kielen matkailusivu, joten sen esivanhemmat ovat matkailusivu ja sen yläsivut.
-- URL on matkailusivun URL ja kohteen slug, esimerkiksi `/kulttuuri-ja-vapaa-aika/matkailu/sup-lautojen-vuokraus/` ja `/en/culture-and-leisure/tourism/rent-a-sup-board/`.
-- Matkailusivun oikeat alasivut toimivat kohteiden rinnalla.
-- Uudelleenkirjoitussäännöt päivittyvät, kun asetukset tai matkailusivu tai sen yläsivu tallennetaan ja polku muuttuu.
-- Julkisella puolella `get_pages()`-hakujen tuloksiin lisätään matkailusivun lapsiksi julkaistut, piilottamattomat saman kielen kohteet suomalaisessa aakkosjärjestyksessä (å, ä ja ö z:n jälkeen), kun haku sisältää matkailusivun tai kysyy sen lapsia.
-- Adminissa ja REST-pyynnöissä kohteita ei lisätä, joten ne eivät näy esimerkiksi yläsivuvalinnassa tai lohkoeditorissa sivuina.
-- Sivupuuhun lisäämisen voi kytkeä pois asetuksista.
+1. Kohteen sivulle, jos kohteelle on valittu sivu ja siitä on julkaistu käännös kohteen kieliversion kielellä.
+2. Muuten kohteen korttiin kielen matkailusivulla, esimerkiksi `/kulttuuri-ja-vapaa-aika/matkailu/#kohde-sup-lautojen-vuokraus` ja `/en/culture-and-leisure/tourism/#kohde-rent-a-sup-board`.
+3. Kielen etusivulle, jos kielellä ei ole julkaistua matkailusivua.
 
-Matkailusivun siirtäminen tai nimeäminen uudelleen muuttaa kaikkien kohteiden URL:t. Vanhoille osoitteille tarvitaan silloin uudelleenohjaukset (esimerkiksi Redirection-lisäosalla).
+Ankkuri on `kohde-` ja kohteen slug. Teema tulostaa saman arvon kortin `id`-määritteeksi funktiolla `vfd_product_anchor()`, joten linkki ja kortti eivät voi erota toisistaan.
+
+Pyyntö kohteen omaan osoitteeseen (`/?vfd_product=<slug>`) ohjataan pysyvästi (301) samaan paikkaan. Esikatselu ja julkaisematon kohde toimivat kuten WordPressissä muutenkin: toimittaja näkee luonnoksensa, eikä sitä ohjata. Kohteet eivät ole WordPressin eivätkä The SEO Frameworkin sivukartassa. Sivuston haussa ne ovat mukana, ja hakutuloksen linkki vie kohteen sivulle tai korttiin.
+
+Asetuksissa valitaan oletuskielen matkailusivu. Muiden kielten matkailusivu on sen Polylang-käännös sellaisena kuin se oli, kun ylläpitäjä viimeksi tallensi asetukset. Kun lisäät tai vaihdat matkailusivun käännöksen, tallenna asetukset uudelleen. Asetussivu näyttää, mitä seuraava tallennus ottaa käyttöön.
+
+Kohteet eivät ole sivupuussa: niillä ei ole yläsivua, eivätkä ne näy sivulistoissa, osionavigaatiossa tai murupolussa. Päivitys versiosta 0.8.2 tai vanhemmasta poistaa kohteilta yläsivun, vanhat osoitesäännöt ja asetuksen Sivupuu ensimmäisellä sivulatauksella. Vanhoja osoitteita muotoa `/matkailu/<kohde>/` ei ohjata.
 
 ## Ylläpito ja valvonta
 
@@ -509,19 +494,18 @@ wp vfd log --lines=100
 
 | Nimi | Tyyppi | Selitys |
 |---|---|---|
-| `vfd_get_travel_products( ?string $lang = null ): WP_Post[]` | funktio | Matkailusivun julkaistut, piilottamattomat kohteet aakkosjärjestyksessä, oletuksena nykyisellä kielellä |
+| `vfd_get_travel_products( ?string $lang = null ): WP_Post[]` | funktio | Kielen julkaistut, piilottamattomat kohteet aakkosjärjestyksessä, oletuksena nykyisellä kielellä |
+| `vfd_product_anchor( int $kohde_id ): string` | funktio | Kohdekortin `id`, `kohde-<slug>`. Tyhjä, jos tunniste ei ole kohde. |
+| `Vfd_Page::of( int $kohde_id ): int` | metodi | Kohteen sivu kieliversion kielellä, 0 jos julkaistua sivua ei ole |
 | `vfd_get_travel_page_id( ?string $lang = null ): int` | funktio | Kielen matkailusivu |
 | `vfd_sync_finished` | toiminto | Onnistuneen synkronoinnin lopussa, argumenttina ajon tila |
-| `vfd_machine_translation_notice` | suodatin | Konekäännösmerkinnän HTML, argumentteina merkintä ja kohde |
 | `vfd_log_file` | suodatin | Lokitiedoston polku |
-| `accept-markdown` | sisältötyypin tuki | Kohteet ovat mukana CircleOne Markdown-vastaukset -lisäosassa, katso [Kohde Markdownina](#kohde-markdownina) |
-| `Vfd_Markdown::append_fields` | suodattimen `accept_markdown/output` käsittelijä | Lisää kohteen kentät Markdowniin kuvauksen jälkeen |
 
 ### Sisältötyyppi ja taksonomia
 
 | Nimi | Selitys |
 |---|---|
-| `vfd_product` | Kohteet. Julkinen, REST `wp/v2/vfd-products`, ei arkistoa, oikeudet kuten artikkeleilla. |
+| `vfd_product` | Kohteet. Julkinen ja katseltava, REST `wp/v2/vfd-products`, ei arkistoa eikä omaa sivua (oma osoite ohjataan), mukana sivuston haussa, oikeudet kuten artikkeleilla. |
 | `vfd_category` | Kategoriat. Monivalinta, REST päällä, ei arkistosivuja. Viisi kategoriaa luodaan synkronoinnissa, avain termimetassa `vfd_category_key`. |
 
 ### ACF-kentät
@@ -556,6 +540,7 @@ Kentän nimi on myös metakentän nimi. D = DataHub-kenttä (lukittu DataHub-koh
 | `vfd_datahub_id` | teksti | | `id` |
 | `vfd_extra_info` | WYSIWYG, kielikohtainen | P | |
 | `vfd_hide` | kyllä/ei | P | |
+| `vfd_page` | sivun valinta, sama arvo kaikissa kieliversioissa | P | |
 | `vfd_extra_links` | toistin: `title`, `url` | K | |
 
 Vanhentuneita DataHub-kenttiä (`urlPrimary`, `webshopUrlPrimary`, `openingHours`, `duration`, `durationType`) ei käytetä.
@@ -586,8 +571,8 @@ Vanhentuneita DataHub-kenttiä (`urlPrimary`, `webshopUrlPrimary`, `openingHours
 | `vfd_last_sync` | Viimeisin onnistunut ajo |
 | `vfd_sync_failing` | Aika, josta synkronointi on epäonnistunut |
 | `vfd_sync_lock` | Workerin lukko |
-| `vfd_travel_paths` | Matkailusivujen polut kielittäin |
-| `vfd_flush_rewrite` | Seuraava pyyntö tyhjentää rewrite-säännöt |
+| `vfd_travel_versions` | Matkailusivun kieliversiot, jotka asetusten tallennus otti käyttöön |
+| `vfd_db_version` | Tallennetun datan versio, jonka mukaan päivitys ajaa muutokset kerran |
 | `vfd_categories` | Kielet ja kategoriat, joille kategoriat on luotu |
 | `vfd_configured_at` | Aika, jolloin lisäosa ensi kerran määritettiin (vanhentumisvaroitusta varten) |
 
@@ -608,13 +593,13 @@ includes/
   class-vfd-images.php        kuvat mediakirjastoon
   class-vfd-translator.php    DeepL Polylang Pron kautta, budjetti
   class-vfd-translations.php  mitä käännetään ja milloin
-  class-vfd-travel-page.php   matkailusivu, URL:t, uudelleenkirjoitussäännöt
-  class-vfd-tree.php          sivupuu ja vfd_get_travel_products()
+  class-vfd-travel-page.php   matkailusivu kielittäin ja vfd_get_travel_products()
+  class-vfd-page.php          kohteen sivu, kohteen osoite, ohjaus ja sivukartat
+  class-vfd-upgrade.php       tallennetun datan muutokset päivityksessä
   class-vfd-editor.php        lukitukset, lähdesarake, käännä uudelleen
   class-vfd-admin.php         asetukset, tilasivu, ilmoitukset
   class-vfd-cli.php           wp vfd
   class-vfd-updater.php       päivitykset GitHub-julkaisuista
-  class-vfd-markdown.php      kohteen kentät Markdownina
 tests/                        testit, muistinvarainen WordPress, fixturet
 docs/adr/                     arkkitehtuuripäätökset
 ```
@@ -695,8 +680,9 @@ Paketti tehdään `git archive` -komennolla, ja siihen tulevat vain lisäosan ti
 | API-avainta ei tallennettu | DataHub hylkäsi avaimen. Tarkista avain ja `wp vfd ping`. |
 | Synkronointi keskeytyy 401/403-virheeseen | Avain on vanhentunut tai väärä. Mitään ei piilotettu. |
 | "Ei ole onnistunut yli kahteen päivään" | WP-Cron ei pyöri. Aja `wp cron event run --due-now` palvelimen ajastuksesta tai tarkista `DISABLE_WP_CRON`. |
-| Kohteen sivu antaa 404 | Matkailusivua ei ole valittu, se ei ole julkaistu tai säännöt eivät ole ajan tasalla. Tallenna asetukset uudelleen. |
-| Kohteet eivät näy navigaatiossa | Sivupuu on pois päältä, navigaatio ei käytä `get_pages()`ia (käytä `vfd_get_travel_products()`ia) tai kieliversion matkailusivulta puuttuu käännös. |
+| Linkki kohteeseen vie etusivulle | Kielellä ei ole julkaistua matkailusivua. Valitse matkailusivu asetuksista, tai tallenna asetukset uudelleen, jos lisäsit matkailusivulle käännöksen. |
+| Linkki vie matkailusivun alkuun eikä korttiin | Teema ei tulosta kortille `id`-määritettä funktiolla `vfd_product_anchor()`. |
+| Kohteen nimi ei ole linkki kortissa | Kohteelle ei ole valittu sivua, sivu ei ole julkaistu tai siitä ei ole käännöstä kohteen kielelle. Kohdelistan sarake **Sivu** näyttää tilanteen. |
 | Ukrainankielisiä versioita ei synny | Polylang Pron konekäännös ei ole käytössä, asetus on pois päältä tai merkkibudjetti loppui. `wp vfd translate --dry-run` näyttää jonon. |
 | Kohteella ei ole kuvaa | Kuvan lataus epäonnistui. Katso loki; seuraava ajo yrittää uudelleen. |
 | Kuvamuutos ei päivity | Kuvilla ei ole DataHubissa aikaleimaa. Täysi synkronointi (viikoittain tai Synkkaa nyt) päivittää kuvat. |

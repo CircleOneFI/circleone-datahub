@@ -2,11 +2,12 @@
 
 /**
  * Kohteet as posts of one public post type (ADR-0001), one post per language
- * version linked with Polylang (ADR-0002).
+ * version linked with Polylang (ADR-0002). A kohde has no page of its own:
+ * see Vfd_Page (ADR-0005).
  *
  * A DataHub-kohde is found by its DataHub product id in the `vfd_datahub_id`
  * field of any of its language versions. The store writes DataHub-kentät
- * only; paikalliset kentät (kategoriat, piilota sivustolta, lisätietoa) and
+ * only; paikalliset kentät (kategoriat, piilota sivustolta, kohteen sivu, lisätietoa) and
  * the publication status of existing posts belong to the editor, with two
  * exceptions the editor asked for: a poistunut kohde is moved to draft (and
  * back when it returns), and piilotus drafts every language version.
@@ -64,6 +65,8 @@ final class Vfd_Store {
 					'all_items'          => __( 'Kaikki kohteet', 'circleone-datahub' ),
 					'menu_name'          => __( 'Matkailukohteet', 'circleone-datahub' ),
 				),
+				// Public and viewable although a kohde has no page of its own (ADR-0005): GenerateBlocks
+				// offers only viewable post types to its query block and reads meta only of their posts.
 				'public'          => true,
 				'has_archive'     => false,
 				'hierarchical'    => false,
@@ -71,10 +74,10 @@ final class Vfd_Store {
 				'rest_base'       => 'vfd-products',
 				'menu_icon'       => 'dashicons-location-alt',
 				'menu_position'   => 21,
-				'supports'        => array( 'title', 'editor', 'thumbnail', 'excerpt', 'custom-fields', 'accept-markdown' ), // accept-markdown: CircleOne Markdown-vastaukset may serve a kohde as Markdown
+				'supports'        => array( 'title', 'editor', 'thumbnail', 'excerpt', 'custom-fields' ),
 				'capability_type' => 'post',
 				'map_meta_cap'    => true,
-				'rewrite'         => false, // Vfd_Travel_Page puts kohteet under the matkailusivu (ADR-0003)
+				'rewrite'         => false, // a kohde has no page of its own: Vfd_Page gives its links and redirects its own address (ADR-0005)
 				'query_var'       => self::POST_TYPE,
 			)
 		);
@@ -359,7 +362,6 @@ final class Vfd_Store {
 							'ID'           => $post_id,
 							'post_title'   => $title,
 							'post_content' => $content,
-							'post_parent'  => Vfd_Travel_Page::page_id( $lang ),
 						)
 					);
 				}
@@ -480,12 +482,18 @@ final class Vfd_Store {
 	 * Insert a kohde post without running the editor's save hooks.
 	 *
 	 * @param string $slug Slug to use instead of one from the title. Machine
-	 *                     translated versions reuse the source version's slug so
-	 *                     Ukrainian URLs stay readable; Polylang Pro allows the
+	 *                     translated versions reuse the source version's slug, which
+	 *                     is the id of the card of the kohde (Vfd_Page::anchor()), so
+	 *                     Ukrainian links stay readable; Polylang Pro allows the
 	 *                     same slug in different languages, otherwise WordPress
 	 *                     adds a number.
 	 */
-	/** @param int|null $author null = WordPress's default, the current user (none in the sync) */
+	/**
+	 * @param string   $lang   Not used since 0.9.0 (it chose the matkailusivu the kohde sat
+	 *                         under). Kept because the method is public and import scripts
+	 *                         outside the plugin call it; the caller sets the language.
+	 * @param int|null $author null = WordPress's default, the current user (none in the sync)
+	 */
 	public static function insert( string $lang, string $title, string $content, string $status, string $slug = '', ?int $author = null ): int {
 		$post = array(
 			'post_type'    => self::POST_TYPE,
@@ -493,7 +501,6 @@ final class Vfd_Store {
 			'post_title'   => $title,
 			'post_content' => $content,
 			'post_name'    => $slug !== '' ? $slug : sanitize_title( $title ),
-			'post_parent'  => Vfd_Travel_Page::page_id( $lang ),
 		);
 		if ( null !== $author ) {
 			$post['post_author'] = $author;
@@ -564,10 +571,10 @@ final class Vfd_Store {
 	/**
 	 * Everything that follows an editor's save of a kohde: a new kohde is a
 	 * käsin lisätty kohde, the DataHub-id is normalised and reaches the
-	 * language versions of a käsin lisätty kohde, the post sits under
-	 * its matkailusivu, paikalliset kentät and piilotus reach every language
-	 * version, and a käsin lisätty kohde shares its kielestä riippumattomat
-	 * kentät from the default language version.
+	 * language versions of a käsin lisätty kohde, paikalliset kentät and
+	 * piilotus reach every language version, and a käsin lisätty kohde
+	 * shares its kielestä riippumattomat kentät from the default language
+	 * version.
 	 */
 	public static function after_editor_save( int $post_id ): void {
 		if ( self::$writing || get_post_type( $post_id ) !== self::POST_TYPE || in_array( get_post_status( $post_id ), array( 'auto-draft', 'trash', 'inherit' ), true ) ) {
@@ -592,15 +599,6 @@ final class Vfd_Store {
 						update_field( Vfd_Fields::key( Vfd_Fields::DATAHUB_ID ), $datahub_id, $id );
 					}
 				}
-			}
-			$parent = Vfd_Travel_Page::page_id( Vfd_Lang::of_post( $post_id ) );
-			if ( (int) get_post( $post_id )->post_parent !== $parent ) {
-				wp_update_post(
-					array(
-						'ID'          => $post_id,
-						'post_parent' => $parent,
-					)
-				);
 			}
 			if ( Vfd_Source::of_post( $post_id ) === Vfd_Source::Manual && Vfd_Lang::of_post( $post_id ) === Vfd_Lang::default_language() ) {
 				foreach ( self::own_versions( $post_id ) as $id ) {

@@ -95,7 +95,6 @@ final class Vfd_Admin {
 		$current['always_ids']          = Vfd_Settings::id_list( $input['always_ids'] ?? '' );
 		$current['never_ids']           = Vfd_Settings::id_list( $input['never_ids'] ?? '' );
 		$current['travel_page']         = absint( $input['travel_page'] ?? 0 );
-		$current['tree_enabled']        = ! empty( $input['tree_enabled'] );
 		$current['sync_enabled']        = ! empty( $input['sync_enabled'] );
 		$current['translation_enabled'] = ! empty( $input['translation_enabled'] );
 		$current['translate_names']     = ! empty( $input['translate_names'] );
@@ -249,9 +248,9 @@ final class Vfd_Admin {
 							);
 							wp_dropdown_pages( $dropdown ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_dropdown_pages() escapes the name, id and titles itself
 							?>
-							<p class="description"><?php esc_html_e( 'Kohteet näkyvät tämän sivun alasivuina URL:ssa, osionavigaatiossa ja murupolussa. Valitse oletuskielen sivu; muilla kielillä käytetään sen Polylang-käännöstä. Käännös otetaan käyttöön vasta, kun tallennat asetukset: kun lisäät tai vaihdat matkailusivun käännöksen, tallenna asetukset uudelleen.', 'circleone-datahub' ); ?></p>
-							<?php foreach ( Vfd_Travel_Page::paths() as $lang => $entry ) : ?>
-								<p><code><?php echo esc_html( strtoupper( $lang ) ); ?></code> <a href="<?php echo esc_url( $entry['url'] ); ?>"><?php echo esc_html( $entry['url'] ); ?></a></p>
+							<p class="description"><?php esc_html_e( 'Sivu, jolla kohteet listataan kortteina. Linkki kohteeseen, jolla ei ole omaa sivua, vie sen korttiin tällä sivulla. Valitse oletuskielen sivu; muilla kielillä käytetään sen Polylang-käännöstä. Käännös otetaan käyttöön vasta, kun tallennat asetukset: kun lisäät tai vaihdat matkailusivun käännöksen, tallenna asetukset uudelleen.', 'circleone-datahub' ); ?></p>
+							<?php foreach ( Vfd_Travel_Page::page_ids() as $lang => $page_id ) : ?>
+								<p><code><?php echo esc_html( strtoupper( $lang ) ); ?></code> <a href="<?php echo esc_url( (string) get_permalink( $page_id ) ); ?>"><?php echo esc_html( (string) get_permalink( $page_id ) ); ?></a><?php echo get_post_status( $page_id ) === 'publish' ? '' : ' ' . esc_html__( '(ei julkaistu: linkit kohteisiin vievät etusivulle)', 'circleone-datahub' ); ?></p>
 							<?php endforeach; ?>
 							<?php foreach ( Vfd_Travel_Page::pending_pins() as $lang => $next ) : ?>
 								<p class="notice notice-info inline">
@@ -262,18 +261,14 @@ final class Vfd_Admin {
 										printf( esc_html__( 'Matkailusivun Polylang-käännös on nyt %s. Se otetaan käyttöön, kun tallennat asetukset.', 'circleone-datahub' ), '<a href="' . esc_url( (string) get_edit_post_link( $next ) ) . '">' . esc_html( sprintf( '%s (#%d, %s)', get_the_title( $next ), $next, get_post_status( $next ) ) ) . '</a>' );
 										?>
 									<?php else : ?>
-										<?php esc_html_e( 'Matkailusivun Polylang-ryhmässä ei ole enää tämän kielen sivua. Kun tallennat asetukset, tämän kielen kohteilta poistuu yläsivu.', 'circleone-datahub' ); ?>
+										<?php esc_html_e( 'Matkailusivun Polylang-ryhmässä ei ole enää tämän kielen sivua. Kun tallennat asetukset, linkit tämän kielen kohteisiin vievät etusivulle.', 'circleone-datahub' ); ?>
 									<?php endif; ?>
 								</p>
 							<?php endforeach; ?>
 							<?php if ( (int) $s['travel_page'] && $multi && count( Vfd_Travel_Page::page_ids() ) < count( Vfd_Lang::site_languages() ) ) : ?>
-								<p class="notice notice-warning inline"><?php esc_html_e( 'Matkailusivulta puuttuu käännös joillakin kielillä. Niiden kielten kohteilla ei ole yläsivua.', 'circleone-datahub' ); ?></p>
+								<p class="notice notice-warning inline"><?php esc_html_e( 'Matkailusivulta puuttuu käännös joillakin kielillä. Linkit niiden kielten kohteisiin vievät kielen etusivulle, ellei kohteella ole omaa sivua.', 'circleone-datahub' ); ?></p>
 							<?php endif; ?>
 						</td>
-					</tr>
-					<tr>
-						<th scope="row"><?php esc_html_e( 'Sivupuu', 'circleone-datahub' ); ?></th>
-						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[tree_enabled]" value="1" <?php checked( $s['tree_enabled'] ); ?>> <?php esc_html_e( 'Näytä kohteet matkailusivun alasivuina sivulistoissa (Page List -lohko, wp_list_pages)', 'circleone-datahub' ); ?></label></td>
 					</tr>
 				</table>
 

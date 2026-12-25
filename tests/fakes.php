@@ -116,10 +116,8 @@ function sync_setup( array $products, array $settings = array(), bool $polylang 
 	$GLOBALS['wpt']['pll']['active'] = $polylang;
 	Fake_Translator::reset();
 	Vfd_Sync::$clock = null;
-	Vfd_Tree::flush_cache();
-	add_filter( 'post_type_link', array( 'Vfd_Travel_Page', 'filter_link' ) );
+	Vfd_Page::register();
 	Vfd_Editor::register();
-	Vfd_Markdown::register();
 	Vfd_Lang::register();
 	Vfd_Images::register();
 	Vfd_Fields::register(); // as on acf/include_fields: field keys are known to ACF

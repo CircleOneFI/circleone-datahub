@@ -8,7 +8,7 @@ Stable tag: 0.8.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Tuo kunnan matkailukohteet Visit Finland DataHubista sivustolle matkailusivun alasivuiksi.
+Tuo kunnan matkailukohteet Visit Finland DataHubista sivustolle matkailusivun kohdekorteiksi.
 
 == Description ==
 
@@ -16,7 +16,7 @@ Tuo kunnan matkailukohteet Visit Finland DataHubista sivustolle matkailusivun al
 * Käsin lisätyt kohteet samoilla ACF-kentillä. DataHub-id:n antaminen tekee käsin lisätystä kohteesta DataHub-kohteen.
 * Kuvat mediakirjastoon, pääkuva artikkelikuvaksi.
 * Kieliversiot Polylang-postauksina, puuttuvat kielet Polylang Pron konekäännöksellä (DeepL).
-* Kohteet matkailusivun alla URL:ssa, Page List -lohkossa, wp_list_pages-listoissa ja murupolussa.
+* Kohteet ovat kortteja matkailusivulla. Kohteella ei ole omaa sivua: linkki kohteeseen vie sen korttiin tai sivulle, jonka toimittaja on liittänyt kohteeseen kentällä Kohteen sivu.
 
 Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 
@@ -32,8 +32,10 @@ Vaatii Advanced Custom Fields Pron. Polylang Pro on valinnainen.
 
 == Teemalle ==
 
-* `vfd_get_travel_products( $lang = null )` palauttaa matkailusivun kohteet nykyisellä kielellä.
-* Suodatin `vfd_machine_translation_notice` muuttaa tai piilottaa konekäännösmerkinnän.
+* `vfd_get_travel_products( $lang = null )` palauttaa julkaistut kohteet nykyisellä kielellä.
+* `vfd_product_anchor( $kohde_id )` palauttaa kohdekortin id:n (`kohde-<slug>`), johon linkki kohteeseen päättyy.
+* `Vfd_Page::of( $kohde_id )` palauttaa kohteen sivun kieliversion kielellä tai nollan.
+* Metakenttä `vfd_machine_translated` kertoo, että kieliversion teksti on konekäännetty.
 * Toimintokoukku `vfd_sync_finished` ajetaan onnistuneen synkronoinnin lopussa.
 * Kenttien nimet (esim. `vfd_phone`, `vfd_prices`) ovat postauksen metakenttiä ja näkyvät GenerateBlocksin dynaamisissa tageissa.
 

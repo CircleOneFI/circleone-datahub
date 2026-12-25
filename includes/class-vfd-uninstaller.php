@@ -21,11 +21,11 @@ final class Vfd_Uninstaller {
 		Vfd_Sync::LAST_SYNC_OPTION,
 		Vfd_Sync::FAILING_OPTION,
 		Vfd_Sync::LOCK_OPTION,
-		Vfd_Travel_Page::PATHS_OPTION,
-		Vfd_Travel_Page::FLUSH_OPTION,
 		Vfd_Travel_Page::VERSIONS_OPTION,
 		Vfd_Categories::OPTION,
+		Vfd_Upgrade::OPTION,
 		'vfd_configured_at',
+		...Vfd_Upgrade::OLD_OPTIONS, // a site that never loaded 0.9.0 with ACF Pro active still has them
 	);
 
 	/** @return array{posts: int, images: int} */

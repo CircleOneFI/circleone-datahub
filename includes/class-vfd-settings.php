@@ -26,7 +26,6 @@ final class Vfd_Settings {
 			'always_ids'          => array(), // Tuo aina -lista
 			'never_ids'           => array(), // Älä tuo -lista
 			'travel_page'         => 0,       // Matkailusivu in the default language
-			'tree_enabled'        => true,
 			'sync_enabled'        => true,
 			'translation_enabled' => true,
 			'translate_names'     => false,   // konekäännös leaves the name of a kohde as it is

@@ -32,6 +32,8 @@ function wp_reset_world(): void {
 		'is_admin'  => false,
 		'is_rest'   => false,
 		'queried'   => 0,            // queried object id
+		'preview'   => false,        // the request is a preview
+		'redirects' => array(),      // ['location' => string, 'status' => int][] of wp_safe_redirect()
 		'user'      => null,         // logged-in user ['id' => int, 'caps' => string[]]; null as in cron and WP-CLI
 		'pll'       => array(
 			'active'      => true,
@@ -45,8 +47,6 @@ function wp_reset_world(): void {
 		),
 		'downloads' => array(),      // urls passed to media_sideload_image
 		'fail_urls' => array(),      // urls that fail to download
-		'rewrite'   => array(),
-		'flushed'   => 0,
 	);
 	add_filter( 'vfd_log_file', static fn() => '/dev/null' );
 }
@@ -230,6 +230,14 @@ function wp_specialchars_decode( $text, $quote = 0 ) {
 function wp_nonce_url( $url, $action = -1 ) {
 	return $url . ( str_contains( (string) $url, '?' ) ? '&' : '?' ) . '_wpnonce=nonce';
 }
+/** Like WordPress: null when the user may not edit the post. */
+function get_edit_post_link( $post = 0, $context = 'display' ) {
+	$post = get_post( $post );
+	if ( ! $post || ! current_user_can( 'edit_post', $post->ID ) ) {
+		return null;
+	}
+	return admin_url( 'post.php?post=' . $post->ID . ( 'display' === $context ? '&amp;' : '&' ) . 'action=edit' );
+}
 function admin_url( $path = '' ) {
 	return 'http://example.test/wp-admin/' . $path;
 }
@@ -238,12 +246,6 @@ function home_url( $path = '' ) {
 }
 function wp_parse_url( $url, $component = -1 ) {
 	return parse_url( (string) $url, $component );
-}
-function trailingslashit( $s ) {
-	return rtrim( (string) $s, '/\\' ) . '/';
-}
-function user_trailingslashit( $s ) {
-	return trailingslashit( $s );
 }
 function wp_mkdir_p( $dir ) {
 	return true;
@@ -256,9 +258,6 @@ function absint( $v ) {
 }
 function wp_unslash( $v ) {
 	return is_string( $v ) ? stripslashes( $v ) : $v;
-}
-function wp_parse_id_list( $ids ) {
-	return array_values( array_unique( array_filter( array_map( 'intval', is_array( $ids ) ? $ids : preg_split( '/[\s,]+/', (string) $ids ) ) ) ) );
 }
 function remove_accents( $s ) {
 	return strtr(
@@ -286,17 +285,8 @@ function wp_is_serving_rest_request() {
 function wp_doing_cron() {
 	return false;
 }
-function wp_doing_ajax() {
-	return false;
-}
 function did_action( $hook ) {
 	return 1;
-}
-function in_the_loop() {
-	return true;
-}
-function is_main_query() {
-	return true;
 }
 function get_the_ID() {
 	return $GLOBALS['wpt']['queried'] ?: false;
@@ -308,8 +298,16 @@ function is_singular( $type = '' ) {
 function get_queried_object() {
 	return get_post( $GLOBALS['wpt']['queried'] );
 }
-function get_queried_object_id() {
-	return (int) $GLOBALS['wpt']['queried'];
+function is_preview() {
+	return $GLOBALS['wpt']['preview'];
+}
+/** Recorded, and false as when a filter cancels the redirect, so the caller does not exit. */
+function wp_safe_redirect( $location, $status = 302, $x_redirect_by = 'WordPress' ) {
+	$GLOBALS['wpt']['redirects'][] = array(
+		'location' => (string) $location,
+		'status'   => (int) $status,
+	);
+	return false;
 }
 
 /* ------------------------------------------------------------ hooks */
@@ -446,21 +444,14 @@ function wp_mail( $to, $subject, $body ) {
 	$GLOBALS['wpt']['mail'][] = compact( 'to', 'subject', 'body' );
 	return true;
 }
-function add_rewrite_rule( $regex, $query, $after = 'bottom' ) {
-	$GLOBALS['wpt']['rewrite'][ $regex ] = $query;
-}
-/** The rules written to the database are the ones registered when the flush happens. */
-function flush_rewrite_rules( $hard = true ) {
-	++$GLOBALS['wpt']['flushed'];
-	$GLOBALS['wpt']['flushed_rules'] = $GLOBALS['wpt']['rewrite'];
-}
 
 /* ------------------------------------------------------------ $wpdb */
 
-/** Options table statements the plugin writes with plain SQL: the sync lock and transient cleanup. */
+/** Statements the plugin writes with plain SQL: the sync lock, transient cleanup and the upgrade that clears the parents of kohteet. */
 final class Wpt_Wpdb {
 
 	public string $options = 'wp_options';
+	public string $posts   = 'wp_posts';
 
 	public function prepare( $query, ...$args ) {
 		return preg_replace_callback(
@@ -495,6 +486,16 @@ final class Wpt_Wpdb {
 				return 1;
 			}
 			return 0;
+		}
+		if ( preg_match( "/^UPDATE wp_posts SET post_parent = 0 WHERE post_type = '([^']*)' AND post_parent <> 0$/", $sql, $m ) ) {
+			$n = 0;
+			foreach ( $GLOBALS['wpt']['posts'] as $post ) {
+				if ( $post->post_type === $m[1] && $post->post_parent !== 0 ) {
+					$post->post_parent = 0;
+					++$n;
+				}
+			}
+			return $n;
 		}
 		if ( str_contains( $sql, "LIKE '\\_transient\\_vfd\\_%'" ) ) {
 			$n = 0;
@@ -580,6 +581,11 @@ function get_post_status( $post ) {
 function register_post_type( $post_type, $args = array() ) {
 	$GLOBALS['wpt']['post_types'][ $post_type ] = $args;
 	return new stdClass();
+}
+/** Like WordPress for a custom post type: publicly_queryable, which defaults to public. */
+function is_post_type_viewable( $post_type ) {
+	$args = $GLOBALS['wpt']['post_types'][ $post_type ] ?? null;
+	return null !== $args && (bool) ( $args['publicly_queryable'] ?? $args['public'] ?? false );
 }
 function post_type_supports( $post_type, $feature ) {
 	return in_array( $feature, (array) ( $GLOBALS['wpt']['post_types'][ $post_type ]['supports'] ?? array() ), true );
@@ -731,15 +737,6 @@ function get_page_uri( $page ) {
 		$uri = get_post( $parent )->post_name . '/' . $uri;
 	}
 	return $uri;
-}
-
-function get_page_by_path( $path, $output = null, $type = 'page' ) {
-	foreach ( $GLOBALS['wpt']['posts'] as $p ) {
-		if ( $p->post_type === $type && get_page_uri( $p ) === trim( (string) $path, '/' ) ) {
-			return $p;
-		}
-	}
-	return null;
 }
 
 function get_permalink( $post = 0 ) {
@@ -1165,6 +1162,10 @@ function pll_get_post_translations( $id ) {
 function pll_get_post( $id, $lang = '' ) {
 	return pll_get_post_translations( $id )[ $lang ] ?? false;
 }
+function pll_home_url( $lang = '' ) {
+	$lang = $lang ?: $GLOBALS['wpt']['pll']['current'];
+	return home_url( $lang === $GLOBALS['wpt']['pll']['default'] ? '/' : $lang . '/' );
+}
 function pll_is_translated_post_type( $post_type ) {
 	return $GLOBALS['wpt']['pll']['active'] && ( $post_type !== 'attachment' || $GLOBALS['wpt']['pll']['media'] );
 }
@@ -1339,13 +1340,13 @@ require_once __DIR__ . '/../includes/enum-vfd-sync-mode.php';
 require_once __DIR__ . '/../includes/enum-vfd-sync-step.php';
 require_once __DIR__ . '/../includes/class-vfd-sync.php';
 require_once __DIR__ . '/../includes/class-vfd-travel-page.php';
-require_once __DIR__ . '/../includes/class-vfd-tree.php';
+require_once __DIR__ . '/../includes/class-vfd-page.php';
+require_once __DIR__ . '/../includes/class-vfd-upgrade.php';
 require_once __DIR__ . '/../includes/class-vfd-editor.php';
 require_once __DIR__ . '/../includes/class-vfd-uninstaller.php';
 require_once __DIR__ . '/../includes/class-vfd-admin.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/class-vfd-updater.php';
-require_once __DIR__ . '/../includes/class-vfd-markdown.php';
 require_once __DIR__ . '/../includes/class-vfd-cli.php';
 require_once __DIR__ . '/wp-cli.php';
 require_once __DIR__ . '/fakes.php';

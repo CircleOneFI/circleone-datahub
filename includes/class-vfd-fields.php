@@ -8,7 +8,7 @@
  * meta queries can read them. Field keys are "field_" + name.
  *
  * DataHub-kentät are written by the sync and locked in wp-admin for DataHub
- * products. Paikalliset kentät (lisätietoa, piilota sivustolta, kategoriat)
+ * products. Paikalliset kentät (lisätietoa, piilota sivustolta, kohteen sivu, kategoriat)
  * belong to the editor and the sync never writes them.
  *
  * @package CircleOneDatahub
@@ -26,6 +26,7 @@ final class Vfd_Fields {
 	public const SOURCE      = 'vfd_source';
 	public const DATAHUB_ID  = 'vfd_datahub_id';
 	public const HIDE        = 'vfd_hide';
+	public const PAGE        = 'vfd_page';
 	public const EXTRA_INFO  = 'vfd_extra_info';
 	public const EXTRA_LINKS = 'vfd_extra_links';
 	public const GALLERY     = 'vfd_gallery';
@@ -73,9 +74,10 @@ final class Vfd_Fields {
 	/**
 	 * Paikalliset kentät shared by all language versions, never written by
 	 * the sync. Lisätietoa is paikallinen too, but each version has its own:
-	 * see Vfd_Translations::translate_extra_info().
+	 * see Vfd_Translations::translate_extra_info(). Every version stores the
+	 * same kohteen sivu: Vfd_Page::of() finds its version in the language.
 	 */
-	public const LOCAL_FIELDS = array( self::HIDE );
+	public const LOCAL_FIELDS = array( self::HIDE, self::PAGE );
 
 	/** Fields the editor fills only for käsin lisätyt kohteet. */
 	public const MANUAL_ONLY_FIELDS = array( self::EXTRA_LINKS );
@@ -765,6 +767,19 @@ final class Vfd_Fields {
 				array(
 					'ui'           => 1,
 					'instructions' => __( 'Piilottaa kohteen kaikilla kielillä. Synkronointi ei julkaise piilotettua kohdetta.', 'circleone-datahub' ),
+				)
+			),
+			self::field(
+				self::PAGE,
+				__( 'Kohteen sivu', 'circleone-datahub' ),
+				'post_object',
+				array(
+					'post_type'     => array( 'page' ),
+					'allow_null'    => 1,
+					'multiple'      => 0,
+					'return_format' => 'id',
+					'ui'            => 1,
+					'instructions'  => __( 'Tavallinen sivu, jolle kohteen nimi linkittää. Valinta koskee kaikkia kieliversioita, ja kullakin kielellä käytetään sivun julkaistua käännöstä. Tyhjä = ei omaa sivua.', 'circleone-datahub' ),
 				)
 			),
 		);

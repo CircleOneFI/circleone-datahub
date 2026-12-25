@@ -103,6 +103,17 @@ final class Vfd_Lang {
 		return self::default_language();
 	}
 
+	/** Front page of a language. */
+	public static function home_url( string $lang ): string {
+		if ( self::is_multilingual() && function_exists( 'pll_home_url' ) ) {
+			$url = pll_home_url( $lang );
+			if ( is_string( $url ) && $url !== '' ) {
+				return $url;
+			}
+		}
+		return home_url( '/' );
+	}
+
 	/** Language of a post. Posts without one count as the default language. */
 	public static function of_post( int $post_id ): string {
 		if ( self::is_multilingual() ) {

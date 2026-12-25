@@ -35,7 +35,6 @@ final class Vfd_Translations {
 	public static function register(): void {
 		add_action( self::CRON_MANUAL, array( self::class, 'run_manual_event' ) );
 		add_action( 'transition_post_status', array( self::class, 'maybe_schedule_manual' ), 10, 3 );
-		add_filter( 'the_content', array( self::class, 'prepend_notice' ), 5 );
 	}
 
 	/* ------------------------------------------------------------ DataHub-kohteet */
@@ -628,33 +627,5 @@ final class Vfd_Translations {
 			}
 		}
 		return $rows;
-	}
-
-	/* ------------------------------------------------------------ reader notice */
-
-	/** Notice shown to readers above a machine translated text. */
-	public static function notice_text( string $lang ): string {
-		return match ( $lang ) {
-			'fi'    => 'Tämä teksti on konekäännetty.',
-			'uk'    => 'Цей текст перекладено машинним перекладом.',
-			default => 'This text has been machine translated.',
-		};
-	}
-
-	public static function prepend_notice( string $content ): string {
-		$post_id = (int) get_the_ID();
-		if ( ! $post_id || get_post_type( $post_id ) !== Vfd_Store::POST_TYPE || ! get_post_meta( $post_id, Vfd_Store::META_MACHINE_TRANSLATED, true ) || ! in_the_loop() || ! is_main_query() ) {
-			return $content;
-		}
-		$lang   = Vfd_Lang::of_post( $post_id );
-		$notice = '<p class="vfd-machine-translated" lang="' . esc_attr( $lang ) . '">' . esc_html( self::notice_text( $lang ) ) . '</p>';
-		/**
-		 * Filter the konekäännös notice above a machine translated kohde. Return '' to hide it.
-		 *
-		 * @param string $notice  HTML.
-		 * @param int    $post_id Kohde.
-		 */
-		$notice = (string) apply_filters( 'vfd_machine_translation_notice', $notice, $post_id );
-		return $notice . $content;
 	}
 }

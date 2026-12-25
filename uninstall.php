@@ -26,6 +26,7 @@ require_once __DIR__ . '/includes/enum-vfd-sync-mode.php';
 require_once __DIR__ . '/includes/enum-vfd-sync-step.php';
 require_once __DIR__ . '/includes/class-vfd-sync.php';
 require_once __DIR__ . '/includes/class-vfd-travel-page.php';
+require_once __DIR__ . '/includes/class-vfd-upgrade.php';
 require_once __DIR__ . '/includes/class-vfd-uninstaller.php';
 
 // get_field() and update_field() may be gone with ACF; the uninstaller only reads post meta.

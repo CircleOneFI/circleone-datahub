@@ -2,8 +2,8 @@
 
 /**
  * Kohteet in wp-admin: DataHub-kentät locked for DataHub-kohteet, the source
- * column, the "Ilman kategoriaa" list and "Käännä uudelleen" for machine
- * translated versions of käsin lisätyt kohteet.
+ * and page columns, the "Ilman kategoriaa" list and "Käännä uudelleen" for
+ * machine translated versions of käsin lisätyt kohteet.
  *
  * Editors create and edit kohteet with the same capabilities as posts.
  *
@@ -51,7 +51,6 @@ final class Vfd_Editor {
 			return;
 		}
 		Vfd_Store::after_editor_save( $post_id );
-		Vfd_Tree::flush_cache();
 	}
 
 	/** Title and description of a DataHub-kohde come from DataHub: an editor's save keeps them. */
@@ -186,7 +185,7 @@ final class Vfd_Editor {
 		if ( get_post_type( $post_id ) !== Vfd_Store::POST_TYPE || ! self::is_datahub( $post_id ) ) {
 			return;
 		}
-		$message = __( 'Tämä kohde tulee Visit Finland DataHubista. Nimi, kuvaus ja DataHub-kentät päivittyvät synkronoinnissa, joten korjaa ne DataHubissa. Voit muuttaa kategorioita, lisätietoa ja piilotusta.', 'circleone-datahub' );
+		$message = __( 'Tämä kohde tulee Visit Finland DataHubista. Nimi, kuvaus ja DataHub-kentät päivittyvät synkronoinnissa, joten korjaa ne DataHubissa. Voit muuttaa kategorioita, lisätietoa, kohteen sivua ja piilotusta.', 'circleone-datahub' );
 		wp_register_style( 'vfd-editor-lock', false, array(), VFD_VERSION );
 		wp_enqueue_style( 'vfd-editor-lock' );
 		wp_add_inline_style( 'vfd-editor-lock', '.editor-styles-wrapper .wp-block-post-title,.editor-styles-wrapper .is-root-container{pointer-events:none;opacity:.8}' );
@@ -290,12 +289,16 @@ final class Vfd_Editor {
 			$out[ $key ] = $label;
 			if ( $key === 'title' ) {
 				$out['vfd_source'] = __( 'Lähde', 'circleone-datahub' );
+				$out['vfd_page']   = __( 'Sivu', 'circleone-datahub' );
 			}
 		}
 		return $out;
 	}
 
 	public static function column_value( string $column, int $post_id ): void {
+		if ( $column === 'vfd_page' ) {
+			self::page_column( $post_id );
+		}
 		if ( $column !== 'vfd_source' ) {
 			return;
 		}
@@ -310,6 +313,24 @@ final class Vfd_Editor {
 			$labels[] = Vfd_Translations::source_changed( $post_id ) ? __( 'konekäännetty, suomenkielinen muuttunut', 'circleone-datahub' ) : __( 'konekäännetty', 'circleone-datahub' );
 		}
 		echo esc_html( implode( ', ', $labels ) );
+	}
+
+	/**
+	 * Kohteen sivu of a version: the page readers get in its language, or the
+	 * chosen page with a note when that language has no published one.
+	 */
+	private static function page_column( int $post_id ): void {
+		$public = Vfd_Page::of( $post_id );
+		$page   = $public ?: Vfd_Page::chosen( $post_id );
+		if ( ! $page ) {
+			return;
+		}
+		$title = esc_html( get_the_title( $page ) );
+		$link  = (string) get_edit_post_link( $page );
+		echo $link !== '' ? '<a href="' . esc_url( $link ) . '">' . $title . '</a>' : $title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the title is escaped above
+		if ( ! $public ) {
+			echo ' ' . esc_html__( '(ei julkaistua sivua tällä kielellä)', 'circleone-datahub' );
+		}
 	}
 
 	/** "Ilman kategoriaa (n)" above the list of kohteet. */

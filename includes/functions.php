@@ -12,14 +12,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! function_exists( 'vfd_get_travel_products' ) ) {
 	/**
-	 * Published, non-hidden kohteet under the matkailusivu, alphabetically,
-	 * for navigations that do not read get_pages().
+	 * Published, non-hidden kohteet of a language, alphabetically, for a
+	 * theme that lists them itself.
 	 *
 	 * @param string|null $lang Polylang language slug, default the current language.
 	 * @return WP_Post[]
 	 */
 	function vfd_get_travel_products( ?string $lang = null ): array {
-		return Vfd_Tree::products( $lang );
+		return Vfd_Travel_Page::products( $lang );
+	}
+}
+
+if ( ! function_exists( 'vfd_product_anchor' ) ) {
+	/**
+	 * The id of the card of a kohde on the matkailusivu, "kohde-<slug>". The
+	 * theme prints it as the id attribute of the card, and a link to a kohde
+	 * without a kohteen sivu ends in the same value.
+	 */
+	function vfd_product_anchor( int $kohde_id ): string {
+		return Vfd_Page::anchor( $kohde_id );
 	}
 }
 

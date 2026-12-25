@@ -5,7 +5,7 @@ WordPress-lisäosa, joka tuo yhden kunnan matkailukohteet Visit Finland DataHubi
 ## Kohteet
 
 **Kohde** (`Product`):
-Matkailijalle tarjottava yritys, palvelu, nähtävyys, majoitus, tapahtuma tai muu kokonaisuus, joka näytetään sivustolla omana sivunaan. Kohde on joko DataHub-kohde tai käsin lisätty kohde.
+Matkailijalle tarjottava yritys, palvelu, nähtävyys, majoitus, tapahtuma tai muu kokonaisuus, joka näytetään sivustolla kohdekorttina matkailusivulla. Kohteella ei ole omaa sivua. Kohde on joko DataHub-kohde tai käsin lisätty kohde.
 _Avoid_: tuote, palvelu, matkailukohde, paikka
 
 **DataHub-kohde**:
@@ -53,7 +53,7 @@ DataHub-kohteen tieto, jonka lähde on DataHub ja jota toimittaja ei voi muuttaa
 _Avoid_: synkattu kenttä, lukittu kenttä
 
 **Paikallinen kenttä**:
-Kohteen tieto, jota ylläpidetään vain sivustolla ja johon synkronointi ei koske, esimerkiksi kategoria ja julkaisutila. Poikkeus: uusi DataHub-kohde saa kategoriansa kerran synkronoinnissa. Lisätietoa on paikallinen kenttä, mutta jokaisella kieliversiolla on oma: DataHub-kohteen suomenkielinen lisätietoa konekäännetään muihin kieliversioihin.
+Kohteen tieto, jota ylläpidetään vain sivustolla ja johon synkronointi ei koske, esimerkiksi kategoria, kohteen sivu ja julkaisutila. Poikkeus: uusi DataHub-kohde saa kategoriansa kerran synkronoinnissa. Lisätietoa on paikallinen kenttä, mutta jokaisella kieliversiolla on oma: DataHub-kohteen suomenkielinen lisätietoa konekäännetään muihin kieliversioihin.
 _Avoid_: oma kenttä, lisäkenttä
 
 **Kategoria**:
@@ -61,8 +61,16 @@ Sivuston oma luokittelu, jonka mukaan kohteita suodatetaan matkailusivulla. Kate
 _Avoid_: luokka, aihe, kohdetyyppi
 
 **Matkailusivu**:
-Sivuston sivu, jolla kohteet listataan ja niitä voi suodattaa kategorian mukaan. Kohteet näkyvät sen alasivuina URL:ssa, osionavigaatiossa ja murupolussa. Jokaisella kielellä on oma matkailusivunsa.
+Sivuston sivu, jolla kohteet listataan kohdekortteina ja niitä voi suodattaa kategorian mukaan. Jokaisella kielellä on oma matkailusivunsa.
 _Avoid_: arkisto, kohdelistaus
+
+**Kohdekortti**:
+Kohteen esitys matkailusivulla: nimi, kuva ja kentät yhdessä kortissa. Teema rakentaa kortin, lisäosa antaa sen ankkurin (`kohde-<slug>`). Linkki kohteeseen, jolla ei ole kohteen sivua, vie sen korttiin.
+_Avoid_: kohdesivu, listausrivi
+
+**Kohteen sivu** (`vfd_page`):
+Tavallinen sivu, jonka toimittaja on liittänyt kohteeseen. Kun sivu on julkaistu kohteen kieliversion kielellä, kortissa kohteen nimi on linkki sille ja kaikki linkit kohteeseen vievät sille. Useimmilla kohteilla sivua ei ole. Samalle sivulle voi osoittaa usea kohde.
+_Avoid_: kohdesivu, alasivu, kohteen oma sivu
 
 **DataHub-tagi** (`tag`):
 DataHubin oma, valmiiksi määritelty luokittelu (esim. `cottages_villas`), joita kohteella voi olla useita ja jotka kuuluvat DataHubin kategoriaryhmiin. Uuden DataHub-kohteen kategoriat johdetaan sen tageista.
