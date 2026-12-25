@@ -4,9 +4,10 @@
 #   bin/sign-release.sh v0.8.0
 #
 # Sites install an update only when its zip carries a signature of a key in
-# Vfd_Updater::RELEASE_KEYS, so this runs on the maintainer's computer with
-# the key git signs commits with. The zip is signed
-# only when it holds exactly the files of the tag, built here.
+# Vfd_Updater::RELEASE_KEYS for that release, so this runs on the
+# maintainer's computer with the key git signs commits with. It signs the zip
+# it builds here from the tag, never bytes from GitHub, and replaces the
+# draft's zip with it; the workflow's zip only has to hold the same files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -47,17 +48,19 @@ case "$key" in
 esac
 signer="$(git config --get gpg.ssh.program || echo ssh-keygen)"
 # No extension: ssh-keygen appends .sig, some signers replace the extension.
-cp "$work/release/$slug.zip" "$work/payload"
-"$signer" -Y sign -n "$namespace" -f "$work/key.pub" "$work/payload"
-mv "$work/payload.sig" "$work/$slug.zip.sig"
+cp "$work/local.zip" "$work/payload"
+"$signer" -Y sign -n "$namespace-$tag" -f "$work/key.pub" "$work/payload"
+mkdir "$work/upload"
+cp "$work/local.zip" "$work/upload/$slug.zip"
+mv "$work/payload.sig" "$work/upload/$slug.zip.sig"
 
 # Check the signature as the plugin does, with the keys the tag trusts.
 git show "$tag:includes/class-vfd-updater.php" > "$work/updater.php"
-if ! php -r 'define( "ABSPATH", "/" ); require $argv[1]; exit( Vfd_Updater::verify_signature( $argv[2], (string) file_get_contents( $argv[3] ), Vfd_Updater::RELEASE_KEYS ) ? 0 : 1 );' "$work/updater.php" "$work/payload" "$work/$slug.zip.sig"; then
+if ! php -r 'define( "ABSPATH", "/" ); require $argv[1]; exit( Vfd_Updater::verify_signature( $argv[2], (string) file_get_contents( $argv[3] ), Vfd_Updater::RELEASE_KEYS, $argv[4] ) ? 0 : 1 );' "$work/updater.php" "$work/upload/$slug.zip" "$work/upload/$slug.zip.sig" "$tag"; then
 	echo "The plugin would refuse this signature: is your key in Vfd_Updater::RELEASE_KEYS?" >&2
 	exit 1
 fi
 
-gh release upload "$tag" "$work/$slug.zip.sig" --repo "$repo"
+gh release upload "$tag" "$work/upload/$slug.zip" "$work/upload/$slug.zip.sig" --repo "$repo" --clobber
 gh release edit "$tag" --repo "$repo" --draft=false --latest
 echo "Published $tag with its signature."

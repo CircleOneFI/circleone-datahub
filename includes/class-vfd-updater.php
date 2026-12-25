@@ -38,7 +38,12 @@ final class Vfd_Updater {
 		'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAJdvS8vndm+1nOfeRjEmQUPFGXb5//9VUZcnss4vGji',
 	);
 
-	/** Namespace of the signature (ssh-keygen -n): it signs nothing else. */
+	/**
+	 * Namespace of a signature (ssh-keygen -n) is this and the release tag,
+	 * "circleone-datahub-release-v0.8.1": it signs nothing else, and the zip
+	 * of one release attached to another (an older version under a newer tag)
+	 * is refused.
+	 */
 	public const SIGNATURE_NAMESPACE = 'circleone-datahub-release';
 
 	/**
@@ -255,8 +260,9 @@ final class Vfd_Updater {
 	/**
 	 * WordPress downloads an update through this filter first. A package of
 	 * this plugin, or one from this repository's releases, is installed only
-	 * when the signature next to it (<package>.sig) is the maintainer's over
-	 * the downloaded bytes; anything else is left to WordPress.
+	 * when it is the zip of a release of this repository and the signature
+	 * next to it (<package>.sig) is the maintainer's over the downloaded bytes
+	 * for that release; anything else is left to WordPress.
 	 *
 	 * @param mixed  $reply      False, or what an earlier filter answered.
 	 * @param string $package    Address of the zip.
@@ -269,6 +275,11 @@ final class Vfd_Updater {
 		if ( false !== $reply || ( ! $plugin && 0 !== strncasecmp( $package, $ours, strlen( $ours ) ) ) ) {
 			return $reply;
 		}
+		$refused = new WP_Error( 'vfd_package_signature', __( 'Päivitystä ei asennettu, koska sen allekirjoitus puuttuu tai ei täsmää.', 'circleone-datahub' ) );
+		if ( 1 !== preg_match( '#^' . preg_quote( $ours, '#' ) . '([^/]+)/' . preg_quote( basename( $this->repo ), '#' ) . '\.zip$#i', $package, $match ) ) {
+			return $refused;
+		}
+		$tag = rawurldecode( $match[1] );
 		if ( ! function_exists( 'download_url' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
@@ -278,9 +289,9 @@ final class Vfd_Updater {
 		}
 		$response  = wp_remote_get( $package . '.sig', array( 'timeout' => 10 ) );
 		$signature = ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response ) ? (string) wp_remote_retrieve_body( $response ) : '';
-		if ( ! self::verify_signature( $file, $signature, $this->keys ) ) {
+		if ( ! self::verify_signature( $file, $signature, $this->keys, $tag ) ) {
 			wp_delete_file( $file );
-			return new WP_Error( 'vfd_package_signature', __( 'Päivitystä ei asennettu, koska sen allekirjoitus puuttuu tai ei täsmää.', 'circleone-datahub' ) );
+			return $refused;
 		}
 		return $file;
 	}
@@ -288,13 +299,14 @@ final class Vfd_Updater {
 	/**
 	 * Whether $signature, as ssh-keygen -Y sign writes it (OpenSSH
 	 * PROTOCOL.sshsig), is a signature of one of $keys over the file, made
-	 * for SIGNATURE_NAMESPACE. Only Ed25519 keys are accepted.
+	 * for the release $tag (SIGNATURE_NAMESPACE). Only Ed25519 keys are accepted.
 	 *
 	 * @param string   $file      Path of the signed file.
 	 * @param string   $signature The armored signature.
 	 * @param string[] $keys      Trusted public keys, "ssh-ed25519 AAAA...".
+	 * @param string   $tag       Release tag the file was downloaded from, "v0.8.1".
 	 */
-	public static function verify_signature( string $file, string $signature, array $keys ): bool {
+	public static function verify_signature( string $file, string $signature, array $keys, string $tag ): bool {
 		$blob = base64_decode( (string) preg_replace( '/-----(BEGIN|END) SSH SIGNATURE-----|\s+/', '', $signature ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- the armored signature is base64
 		if ( false === $blob || 0 !== strncmp( $blob, "SSHSIG\0\0\0\1", 10 ) ) {
 			return false;
@@ -305,7 +317,7 @@ final class Vfd_Updater {
 		$reserved  = self::ssh_string( $blob, $at );
 		$algorithm = self::ssh_string( $blob, $at );
 		$sig_blob  = self::ssh_string( $blob, $at );
-		if ( null === $sig_blob || strlen( $blob ) !== $at || self::SIGNATURE_NAMESPACE !== $namespace || ! in_array( $algorithm, array( 'sha256', 'sha512' ), true ) ) {
+		if ( null === $sig_blob || strlen( $blob ) !== $at || self::SIGNATURE_NAMESPACE . '-' . $tag !== $namespace || ! in_array( $algorithm, array( 'sha256', 'sha512' ), true ) ) {
 			return false;
 		}
 		$trusted = array_map( static fn( string $key ): string => (string) base64_decode( explode( ' ', trim( $key ) )[1] ?? '', true ), $keys ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- an OpenSSH public key is base64

@@ -681,9 +681,9 @@ git push origin main v0.2.0
 bin/sign-release.sh v0.2.0
 ```
 
-Tagi käynnistää julkaisun. Työnkulku tarkistaa, että tagi vastaa kaikkia neljää versionumeroa, ajaa testit, rakentaa zip-paketin (`bin/build-zip.sh`) ja tekee siitä GitHub-julkaisun luonnoksen. Skripti tarkistaa, että luonnoksen zip sisältää täsmälleen tagin tiedostot, allekirjoittaa sen samalla avaimella, jolla git allekirjoittaa commitit, liittää allekirjoituksen julkaisuun ja julkaisee sen. Asennetut lisäosat löytävät uuden version seuraavassa päivitystarkistuksessa.
+Tagi käynnistää julkaisun. Työnkulku tarkistaa, että tagi vastaa kaikkia neljää versionumeroa, ajaa testit, rakentaa zip-paketin (`bin/build-zip.sh`) ja tekee siitä GitHub-julkaisun luonnoksen. Skripti rakentaa zipin tagista omalla koneella ja tarkistaa, että luonnoksen zip sisältää samat tiedostot. Se allekirjoittaa oman zipinsä samalla avaimella, jolla git allekirjoittaa commitit, korvaa luonnoksen zipin sillä, liittää allekirjoituksen ja julkaisee julkaisun. Asennetut lisäosat löytävät uuden version seuraavassa päivitystarkistuksessa.
 
-Lisäosa asentaa päivityksen vain, jos zipin allekirjoitus on tehty avaimella, jonka julkinen osa on `Vfd_Updater::RELEASE_KEYS`-listassa. Allekirjoitus tarkistetaan ladatusta zipistä ennen asennusta. Pelkkä kirjoitusoikeus repoon ei siis riitä päivityksen julkaisemiseen sivustoille. Julkaisutagin voi luoda vain ylläpitäjä, eikä tagia tai julkaistua julkaisua voi muuttaa jälkikäteen.
+Lisäosa asentaa päivityksen vain, jos zipin allekirjoitus on tehty juuri tälle julkaisulle avaimella, jonka julkinen osa on `Vfd_Updater::RELEASE_KEYS`-listassa. Vanhan version zipiä ei siis voi liittää uuteen julkaisuun. Allekirjoitus tarkistetaan ladatusta zipistä ennen asennusta. Pelkkä kirjoitusoikeus repoon ei siis riitä päivityksen julkaisemiseen sivustoille. Julkaisutagin voi luoda vain ylläpitäjä, eikä tagia tai julkaistua julkaisua voi muuttaa jälkikäteen.
 
 Paketti tehdään `git archive` -komennolla, ja siihen tulevat vain lisäosan tiedostot: päätiedosto, `uninstall.php`, `includes/`, `readme.txt` ja `LICENSE`. Kehitystiedostot on merkitty pois tiedostossa `.gitattributes`. Lisäosassa ei ole käännettävää koodia eikä ulkopuolisia kirjastoja.
 

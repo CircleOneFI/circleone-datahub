@@ -340,19 +340,21 @@ test(
 );
 
 test(
-	'allekirjoitus: a signature ssh-keygen made with the release key over these bytes is valid',
+	'allekirjoitus: a signature ssh-keygen made with the release key over these bytes for this release is valid',
 	function () {
 		$file = __DIR__ . '/fixtures/signature/circleone-datahub.zip';
 		$keys = array( signature_fixture( 'release.pub' ) );
-		assert_true( Vfd_Updater::verify_signature( $file, signature_fixture( 'release.sig' ), $keys ) );
-		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'other-key.sig' ), $keys ), 'another key' );
-		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'wrong-namespace.sig' ), $keys ), 'signed for another purpose' );
-		assert_same( false, Vfd_Updater::verify_signature( $file, '', $keys ), 'no signature' );
-		assert_same( false, Vfd_Updater::verify_signature( $file, "-----BEGIN SSH SIGNATURE-----\nU1NIU0lH\n-----END SSH SIGNATURE-----", $keys ), 'a broken signature' );
-		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'release.sig' ), array() ), 'no trusted key' );
+		assert_true( Vfd_Updater::verify_signature( $file, signature_fixture( 'release.sig' ), $keys, 'v0.2.0' ) );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'release.sig' ), $keys, 'v0.3.0' ), 'the zip of v0.2.0 attached to another release' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'other-release.sig' ), $keys, 'v0.2.0' ), 'signed for another release' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'other-key.sig' ), $keys, 'v0.2.0' ), 'another key' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'wrong-namespace.sig' ), $keys, 'v0.2.0' ), 'signed for another purpose' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, '', $keys, 'v0.2.0' ), 'no signature' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, "-----BEGIN SSH SIGNATURE-----\nU1NIU0lH\n-----END SSH SIGNATURE-----", $keys, 'v0.2.0' ), 'a broken signature' );
+		assert_same( false, Vfd_Updater::verify_signature( $file, signature_fixture( 'release.sig' ), array(), 'v0.2.0' ), 'no trusted key' );
 		$changed = tempnam( sys_get_temp_dir(), 'vfd' );
 		file_put_contents( $changed, file_get_contents( $file ) . 'x' );
-		assert_same( false, Vfd_Updater::verify_signature( $changed, signature_fixture( 'release.sig' ), $keys ), 'changed bytes' );
+		assert_same( false, Vfd_Updater::verify_signature( $changed, signature_fixture( 'release.sig' ), $keys, 'v0.2.0' ), 'changed bytes' );
 		unlink( $changed );
 	}
 );
@@ -395,14 +397,20 @@ test(
 		unlink( $file );
 
 		$before = glob( sys_get_temp_dir() . '/vfd-download-*' ) ?: array();
-		foreach ( array( 'other-key.sig', 'wrong-namespace.sig', null ) as $sig ) {
+		foreach ( array( 'other-key.sig', 'other-release.sig', 'wrong-namespace.sig', null ) as $sig ) {
 			$result = update_download( $updater, VFD_TEST_PACKAGE, null === $sig ? null : signature_fixture( $sig ) );
 			assert_true( is_wp_error( $result ) && $result->get_error_code() === 'vfd_package_signature', (string) $sig );
 			assert_same( $before, glob( sys_get_temp_dir() . '/vfd-download-*' ) ?: array(), 'the refused zip is deleted' );
 		}
 
-		$result = update_download( $updater, 'https://example.test/circleone-datahub.zip', signature_fixture( 'other-key.sig' ), array( 'plugin' => VFD_TEST_PLUGIN_BASE ) );
-		assert_true( is_wp_error( $result ), 'any package of this plugin, wherever it comes from' );
+		$release_09 = 'https://github.com/CircleOneFI/circleone-datahub/releases/download/v0.9.0/circleone-datahub.zip';
+		$result     = update_download( $updater, $release_09, signature_fixture( 'release.sig' ) );
+		assert_true( is_wp_error( $result ), 'the signed zip of v0.2.0 attached to v0.9.0' );
+
+		$GLOBALS['vfd_test_http_requests'] = array();
+		$result                            = update_download( $updater, 'https://example.test/circleone-datahub.zip', signature_fixture( 'release.sig' ), array( 'plugin' => VFD_TEST_PLUGIN_BASE ) );
+		assert_true( is_wp_error( $result ), 'a package of this plugin from anywhere but its releases' );
+		assert_same( array(), $GLOBALS['vfd_test_http_requests'], 'is not even downloaded' );
 	}
 );
 
